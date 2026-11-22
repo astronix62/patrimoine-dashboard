@@ -5436,6 +5436,108 @@
     html.iphone-v2.is-iphone .obj-card.dragging { box-shadow: 0 20px 44px rgba(0, 0, 0, 0.5); border-radius: 16px }
     html.iphone-v2.is-iphone .obj-drag-hint { font-size: 11px; opacity: 0.85 }
     html.iphone-v2.is-iphone .obj-drag-hint.ip-hint-done { display: none }
+
+    /* =====================================================================
+       INTERFACE iPHONE v2 — ÉTAPES 4 ET 5
+       Présentation uniquement ; aucune règle pour le mobile classique/PC.
+       ===================================================================== */
+    html.iphone-v2.is-iphone #page-evolution > .page-header,
+    html.iphone-v2.is-iphone #page-parametres > .page-header,
+    html.iphone-v2.is-iphone .ip-legacy { display: none !important }
+    html.iphone-v2.is-iphone[data-ip-page="evolution"] .ip-fab,
+    html.iphone-v2.is-iphone[data-ip-page="analyse"] .ip-fab {
+      display: flex; align-items: center; justify-content: center;
+      position: fixed; z-index: 230;
+      right: max(16px, var(--safe-right, 0px)); bottom: calc(74px + var(--safe-bottom, 0px));
+      width: 56px; height: 56px; border: 0; border-radius: 50%; cursor: pointer;
+      background: var(--gold); color: #000; box-shadow: 0 6px 16px rgba(0, 0, 0, .55);
+    }
+    html.iphone-v2.is-iphone #page-evolution,
+    html.iphone-v2.is-iphone #page-analyse { padding-bottom: 72px }
+    html.iphone-v2.is-iphone #page-evolution .grid-2eq,
+    html.iphone-v2.is-iphone #page-analyse .grid-2eq { grid-template-columns: minmax(0, 1fr) !important }
+    html.iphone-v2.is-iphone #page-evolution .panel,
+    html.iphone-v2.is-iphone #page-analyse .panel { min-width: 0 }
+    html.iphone-v2.is-iphone .ip-evo-chips { display: flex; margin-bottom: 12px }
+    html.iphone-v2.is-iphone .ip-evo-chips .ip-chips { width: 100%; justify-content: space-between }
+    html.iphone-v2.is-iphone .ip-evo-chips .ip-chip { flex: 1; min-height: 44px }
+    html.iphone-v2.is-iphone .evo-toggle { min-height: 44px; font-size: 13px }
+    html.iphone-v2.is-iphone .ip-amt-col { text-align: right; min-width: 0; font-variant-numeric: tabular-nums }
+    html.iphone-v2.is-iphone .ip-delta { display: block; font-size: 12px; font-weight: 600; margin-top: 2px; color: var(--text3) }
+    html.iphone-v2.is-iphone .ip-delta.up { color: var(--green) }
+    html.iphone-v2.is-iphone .ip-delta.down { color: var(--red) }
+    html.iphone-v2.is-iphone .ip-ico.neutral { background: var(--bg3); color: var(--text3) }
+    html.iphone-v2.is-iphone #ipMonthsList .ip-row { gap: 8px; padding: 12px }
+    html.iphone-v2.is-iphone #ipMonthsList .ip-ico { width: 32px; height: 36px }
+    html.iphone-v2.is-iphone #ipMonthsList .ip-sub { white-space: normal; overflow-wrap: anywhere; line-height: 1.4 }
+    html.iphone-v2.is-iphone #ipMonthsList .ip-amt { white-space: normal; overflow-wrap: anywhere }
+    html.iphone-v2.is-iphone #ipMonthsList .ip-amt-col { max-width: 44% }
+
+    /* Les champs sont déplacés, jamais dupliqués : IDs, saisie et calculs conservés. */
+    html.iphone-v2.is-iphone .expense-tool-form.ip-wiz > .expense-tool-row { display: none }
+    html.iphone-v2.is-iphone .ip-wiz-progress { display: flex; gap: 6px; margin: 0 0 8px }
+    html.iphone-v2.is-iphone .ip-wiz-seg { flex: 1; height: 4px; border-radius: 2px; background: var(--border) }
+    html.iphone-v2.is-iphone .ip-wiz-seg.on { background: var(--gold) }
+    html.iphone-v2.is-iphone .ip-wiz-title { font-size: 13px; color: var(--text2); margin-bottom: 14px; scroll-margin-top: calc(70px + var(--safe-top, 0px)) }
+    html.iphone-v2.is-iphone .ip-wiz-title b { color: var(--gold) }
+    html.iphone-v2.is-iphone .ip-step { display: none }
+    html.iphone-v2.is-iphone .ip-wiz[data-step="1"] .ip-step[data-s="1"],
+    html.iphone-v2.is-iphone .ip-wiz[data-step="2"] .ip-step[data-s="2"],
+    html.iphone-v2.is-iphone .ip-wiz[data-step="3"] .ip-step[data-s="3"] { display: block }
+    html.iphone-v2.is-iphone .ip-step .expense-tool-field { margin-bottom: 14px }
+    html.iphone-v2.is-iphone .ip-step .expense-tool-input { min-height: 44px; font-size: 16px; min-width: 0; max-width: 100% }
+    html.iphone-v2.is-iphone .ip-wiz-nav { display: flex; gap: 10px; margin-top: 4px }
+    html.iphone-v2.is-iphone .ip-wiz-nav .btn,
+    html.iphone-v2.is-iphone .ip-wiz .expense-tool-actions .btn { flex: 1; min-height: 44px; white-space: normal }
+    html.iphone-v2.is-iphone .ip-wiz[data-step="3"] .ip-wiz-next,
+    html.iphone-v2.is-iphone .ip-wiz[data-step="1"] .ip-wiz-back { display: none }
+    html.iphone-v2.is-iphone #expenseResult { scroll-margin-top: calc(70px + var(--safe-top, 0px)) }
+
+    html.iphone-v2.is-iphone .obj-card .action-btns { display: none }
+    html.iphone-v2.is-iphone .obj-card { padding: 16px; border-radius: 18px }
+    html.iphone-v2.is-iphone .obj-card:active { background: var(--bg4) }
+    html.iphone-v2.is-iphone .obj-card:focus-visible,
+    html.iphone-v2.is-iphone .ip-chip:focus-visible,
+    html.iphone-v2.is-iphone .ip-row:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px }
+
+    /* Le sélecteur de simulateur conserve son display:none inline.
+       Les trois blocs à ordonner sont enfants de projPatrimoinePanel. */
+    html.iphone-v2.is-iphone #page-projection.active,
+    html.iphone-v2.is-iphone #projPatrimoinePanel { display: flex; flex-direction: column }
+    html.iphone-v2.is-iphone #projPatrimoinePanel > .panel { order: 1 }
+    html.iphone-v2.is-iphone #projPatrimoinePanel > #projSummary { order: 2 }
+    html.iphone-v2.is-iphone #projPatrimoinePanel > .proj-controls { order: 3 }
+    html.iphone-v2.is-iphone #projSummary { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; margin-bottom: 12px }
+    html.iphone-v2.is-iphone #projSummary .panel { padding: 10px 6px !important; min-width: 0; grid-column: auto !important }
+    html.iphone-v2.is-iphone #projSummary .panel .kpi-label { font-size: 11px !important; white-space: normal; overflow-wrap: anywhere; letter-spacing: 0 }
+    html.iphone-v2.is-iphone #projSummary .panel > div:nth-child(2) { font-size: 16px !important; margin: 4px 0 0 !important; overflow-wrap: anywhere }
+    html.iphone-v2.is-iphone #projSummary .panel > div:nth-child(3) { display: none }
+    html.iphone-v2.is-iphone .proj-sliders { gap: 6px !important }
+    html.iphone-v2.is-iphone .proj-sliders .slider-group {
+      display: grid; grid-template-columns: minmax(0, 1fr) 104px;
+      grid-template-areas: "label input" "slider slider";
+      align-items: center; gap: 2px 12px; padding: 8px 0 4px; border-top: 1px solid var(--border);
+    }
+    html.iphone-v2.is-iphone .proj-sliders .slider-group:first-child { border-top: 0 }
+    html.iphone-v2.is-iphone .proj-sliders .slider-label { grid-area: label; font-size: 14px; color: var(--text) }
+    html.iphone-v2.is-iphone .proj-sliders .slider-value { display: none }
+    html.iphone-v2.is-iphone .proj-sliders input[type="range"] { grid-area: slider; width: 100%; min-height: 44px }
+    html.iphone-v2.is-iphone .proj-sliders input[type="number"] { grid-area: input; margin-top: 0 !important; text-align: right; min-height: 44px; font-size: 16px }
+
+    /* !important uniquement pour surcharger les règles mobile classiques. */
+    html.iphone-v2.is-iphone .settings-row { min-height: 52px; align-items: center !important; flex-direction: row !important; padding: 10px 0; gap: 12px !important }
+    html.iphone-v2.is-iphone .settings-row > div:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere }
+    html.iphone-v2.is-iphone .settings-row input.form-input,
+    html.iphone-v2.is-iphone .settings-row select.form-input,
+    html.iphone-v2.is-iphone .settings-row .filter-select { width: auto !important; max-width: min(160px, 46%); min-width: 0; min-height: 44px; font-size: 16px }
+    html.iphone-v2.is-iphone .settings-title { font-size: 13px; letter-spacing: 1.2px }
+    html.iphone-v2.is-iphone .s-key { font-size: 16px }
+    html.iphone-v2.is-iphone .s-desc { font-size: 13px; margin-top: 2px; line-height: 1.4 }
+    html.iphone-v2.is-iphone .toggle { width: 50px; height: 28px; border-radius: 14px }
+    html.iphone-v2.is-iphone .toggle::after { width: 24px; height: 24px }
+    html.iphone-v2.is-iphone .toggle.on::after { left: 24px }
+    html.iphone-v2.is-iphone .toggle.off::after { left: 2px }
+    html.iphone-v2.is-iphone .settings-section { border-radius: 16px }
   </style>
 </head>
 
@@ -15927,6 +16029,234 @@
           const originalRenderComptes = window.renderComptes;
           window.renderComptes = function () { originalRenderComptes(); renderAll(); };
           renderAll();
+        })();
+
+        // ── ÉTAPES 4–5 : pages métier et paramètres (iPhone v2 seulement) ──
+        (function ipStage4() {
+          // Périodes de l'évolution : le select reste la source de vérité.
+          const period = document.getElementById('evoDetailPeriod');
+          const toggles = document.getElementById('evoSeriesToggles');
+          const chips = document.createElement('div');
+          chips.className = 'ip-evo-chips';
+          chips.innerHTML = '<div class="ip-chips" role="group" aria-label="Période d’évolution"></div>';
+          const markPeriod = function () {
+            chips.querySelectorAll('button').forEach(function (button) {
+              const active = button.dataset.period === period.value;
+              button.classList.toggle('active', active);
+              button.setAttribute('aria-pressed', String(active));
+            });
+          };
+          if (period && toggles) {
+            [['3m', '3M'], ['6m', '6M'], ['1y', '1A'], ['all', 'Tout']].forEach(function ([value, label]) {
+              const button = document.createElement('button');
+              button.type = 'button'; button.className = 'ip-chip';
+              button.dataset.period = value; button.textContent = label;
+              button.addEventListener('click', function () { period.value = value; renderEvolution(); });
+              chips.firstElementChild.appendChild(button);
+            });
+            toggles.before(chips);
+            markPeriod();
+            const original = window.renderEvolution;
+            window.renderEvolution = function (...args) {
+              const result = original.apply(this, args);
+              markPeriod();
+              const chart = charts['evoDetailChart'];
+              if (chart) { chart.options.plugins.legend.display = false; chart.update('none'); }
+              return result;
+            };
+          }
+
+          // FAB contextuel ; les actions de la page Comptes sont conservées.
+          const originalFab = window.ipFabMenu;
+          window.ipFabMenu = function (...args) {
+            const page = root.dataset.ipPage;
+            if (page === 'evolution' || page === 'analyse') {
+              ipActions(page === 'evolution' ? 'Évolution' : 'Analyse', 'Historique mensuel', [
+                { icon: '＋', label: 'Ajouter un mois', run: function () { openModal('addHistorique'); } },
+                page === 'evolution'
+                  ? { icon: '✏️', label: 'Modifier un mois', run: function () { openSelectMonthModal(); } }
+                  : { icon: '📤', label: 'Exporter CSV', run: function () { exportCSV(); } }
+              ]);
+              return;
+            }
+            return originalFab.apply(this, args);
+          };
+
+          // Analyse : tri visuel uniquement, sans changer les indices métier.
+          const legacy = document.getElementById('analyseTable')?.closest('.panel');
+          if (legacy) {
+            legacy.classList.add('ip-legacy');
+            const panel = document.createElement('div');
+            panel.className = 'panel ip-panel'; panel.id = 'ipMonthsPanel';
+            panel.innerHTML = '<div class="ip-sec"><span>MOIS ENREGISTRÉS</span></div><div id="ipMonthsList"></div>';
+            legacy.after(panel);
+            const list = panel.querySelector('#ipMonthsList');
+            function renderMonths() {
+              if (!D.history.length) {
+                list.innerHTML = '<div class="ip-empty">Aucun mois enregistré.<br><button class="btn btn-gold btn-sm" type="button" data-add-month>+ Ajouter un mois</button></div>';
+                return;
+              }
+              list.innerHTML = D.history.map(function (h, i) {
+                const delta = i ? h.total - D.history[i - 1].total : null;
+                const direction = delta > 0 ? 'in' : delta < 0 ? 'out' : 'neutral';
+                return '<button class="ip-row" type="button" data-i="' + i + '">' +
+                  '<span class="ip-ico ' + direction + '" aria-hidden="true">' + (delta > 0 ? '↑' : delta < 0 ? '↓' : '•') + '</span>' +
+                  '<span class="ip-main"><span class="ip-name">' + escHtml(shortMonthLabel(h.m)) + '</span>' +
+                  '<span class="ip-sub" style="display:block">' + escHtml('Livret ' + fmt(h.livret) + ' · Banque ' + fmt(h.banque)) + '</span></span>' +
+                  '<span class="ip-amt-col"><span class="ip-amt">' + escHtml(fmt(h.total)) + '</span>' +
+                  '<span class="ip-delta ' + (delta > 0 ? 'up' : delta < 0 ? 'down' : '') + '">' +
+                  (delta === null ? 'Premier mois' : escHtml(fmtDelta(delta))) + '</span></span><span class="ip-chev" aria-hidden="true">›</span></button>';
+              }).reverse().join('');
+            }
+            list.addEventListener('click', function (event) {
+              if (event.target.closest('[data-add-month]')) { openModal('addHistorique'); return; }
+              const row = event.target.closest('.ip-row');
+              const h = row && D.history[Number(row.dataset.i)];
+              if (!h) return;
+              // Recalculer l'index au déclenchement différé de l'action : un
+              // chargement ou une suppression peut avoir changé la liste.
+              const act = function (fn) {
+                const i = D.history.findIndex(x => h.id != null ? String(x.id) === String(h.id) : x === h);
+                if (i >= 0) fn(i);
+              };
+              ipActions(shortMonthLabel(h.m), 'Total ' + fmt(h.total), [
+                { icon: '✏️', label: 'Modifier', run: function () { act(editHistoriqueRow); } },
+                { icon: '🗑️', label: 'Supprimer', danger: true, run: function () { act(deleteHistoriqueRow); } }
+              ]);
+            });
+            const original = window.renderAnalyse;
+            window.renderAnalyse = function (...args) { const result = original.apply(this, args); renderMonths(); return result; };
+            renderMonths();
+          }
+
+          // Assistant de dépense : déplacer les nœuds préserve les valeurs,
+          // les labels, les identifiants et tous les gestionnaires existants.
+          const form = document.querySelector('.expense-tool-form');
+          if (form) {
+            const fields = [
+              ['expAmount', 'expBudget', 'expType'],
+              ['expRecurrence', 'expDate', 'expPayment'],
+              ['expCharacter', 'expContext']
+            ];
+            const names = ['La dépense', 'Les modalités', 'Le contexte'];
+            const actions = form.querySelector('.expense-tool-actions');
+            const progress = document.createElement('div');
+            progress.className = 'ip-wiz-progress'; progress.setAttribute('aria-hidden', 'true');
+            progress.innerHTML = '<span class="ip-wiz-seg"></span>'.repeat(3);
+            const title = document.createElement('div');
+            title.className = 'ip-wiz-title'; title.tabIndex = -1;
+            title.setAttribute('aria-live', 'polite');
+            form.classList.add('ip-wiz');
+            form.querySelector('.expense-tool-form-title').after(progress, title);
+            fields.forEach(function (ids, i) {
+              const step = document.createElement('div');
+              step.className = 'ip-step'; step.dataset.s = String(i + 1);
+              ids.forEach(function (id) {
+                const field = document.getElementById(id).closest('.expense-tool-field');
+                // Le texte d'aide du budget est dans une cellule voisine.
+                if (id === 'expBudget') {
+                  const hint = field.parentElement.querySelector('.expense-tool-hint');
+                  if (hint) field.appendChild(hint);
+                }
+                step.appendChild(field);
+              });
+              form.insertBefore(step, actions);
+            });
+            form.querySelector('.ip-step[data-s="3"]').appendChild(actions);
+            const nav = document.createElement('div');
+            nav.className = 'ip-wiz-nav';
+            nav.innerHTML = '<button type="button" class="btn btn-ghost ip-wiz-back">Retour</button><button type="button" class="btn btn-gold ip-wiz-next">Suivant</button>';
+            form.querySelector('.expense-tool-disclaimer').before(nav);
+            const setStep = function (step, focus) {
+              form.dataset.step = String(step);
+              title.innerHTML = 'Étape ' + step + ' sur 3 · <b>' + names[step - 1] + '</b>';
+              progress.querySelectorAll('.ip-wiz-seg').forEach((segment, i) => segment.classList.toggle('on', i < step));
+              if (focus) title.focus();
+            };
+            nav.querySelector('.ip-wiz-next').addEventListener('click', function () {
+              const step = Number(form.dataset.step);
+              const amount = document.getElementById('expAmount');
+              if (step === 1 && (!Number.isFinite(amount.valueAsNumber) || amount.valueAsNumber <= 0)) {
+                showToast('Veuillez saisir un montant supérieur à 0', 'error');
+                amount.focus(); return;
+              }
+              setStep(Math.min(3, step + 1), true);
+            });
+            nav.querySelector('.ip-wiz-back').addEventListener('click', function () { setStep(Math.max(1, Number(form.dataset.step) - 1), true); });
+            const originalEvaluate = window.evaluateExpense;
+            window.evaluateExpense = function (...args) {
+              const result = originalEvaluate.apply(this, args);
+              const box = document.getElementById('expenseResult');
+              if (!box.classList.contains('empty')) {
+                box.tabIndex = -1;
+                box.focus({ preventScroll: true });
+                box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+              }
+              return result;
+            };
+            const originalReset = window.resetExpenseTool;
+            window.resetExpenseTool = function (...args) { const result = originalReset.apply(this, args); setStep(1, true); return result; };
+            setStep(1, false);
+          }
+
+          // Tap / clavier : les actions suivent l'identité de l'objectif,
+          // jamais sa position DOM. Le moteur de drag/drop reste inchangé.
+          const goals = document.getElementById('objectifsList');
+          if (goals) {
+            const accessibleCards = function () {
+              goals.querySelectorAll('.obj-card').forEach(function (card) {
+                card.tabIndex = 0; card.setAttribute('role', 'button');
+                card.setAttribute('aria-haspopup', 'dialog');
+              });
+            };
+            const original = window.renderObjectifs;
+            window.renderObjectifs = function (...args) { const result = original.apply(this, args); accessibleCards(); return result; };
+            const openGoalActions = function (event) {
+              if (Date.now() < objDndSuppressClickUntil) return;
+              const card = event.target.closest('.obj-card');
+              if (!card || event.target.closest('.action-btns')) return;
+              const i = D.objectives.findIndex(o => String(o.id) === card.dataset.objId);
+              if (i < 0) return;
+              const o = D.objectives[i];
+              const pct = o.target > 0 ? Math.max(0, Math.min(100, Math.round(o.current / o.target * 100))) : 0;
+              const act = function (fn) {
+                const index = D.objectives.findIndex(x => String(x.id) === String(o.id));
+                if (index >= 0) fn(index);
+              };
+              ipActions(o.name, pct + '% · ' + fmt(o.current) + ' / ' + fmt(o.target), [
+                { icon: '⭐', label: o.isMain ? 'Retirer comme principal' : 'Définir comme principal', run: function () { act(toggleMainObjectif); } },
+                { icon: '✏️', label: 'Modifier', run: function () { act(editObjectif); } },
+                { icon: '🗑️', label: 'Supprimer', danger: true, run: function () { act(deleteObjectif); } }
+              ]);
+            };
+            goals.addEventListener('click', openGoalActions);
+            goals.addEventListener('keydown', function (event) {
+              if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('.obj-card')) {
+                event.preventDefault(); openGoalActions(event);
+              }
+            });
+            accessibleCards();
+          }
+          const hint = document.querySelector('#page-objectifs .obj-drag-hint');
+          if (hint) hint.textContent = '👆 Touchez un objectif pour ses actions · maintenez-le pour le déplacer.';
+
+          // Les valeurs visibles remplacent les anciennes slider-value.
+          document.querySelectorAll('#page-projection .slider-group').forEach(function (group, i) {
+            const label = group.querySelector('.slider-label');
+            if (!label) return;
+            label.id = label.id || 'ipProjLabel' + i;
+            group.querySelectorAll('input').forEach(input => input.setAttribute('aria-labelledby', label.id));
+          });
+
+          // Étape 5 : relire le profil au moment d'ouvrir le menu. Le prénom
+          // peut arriver après la session ou être modifié dans Paramètres.
+          let menuUser = null;
+          const originalLogin = window.onUserLoggedIn;
+          window.onUserLoggedIn = function (user) { menuUser = user; return originalLogin.apply(this, arguments); };
+          const originalLogout = window.onUserLoggedOut;
+          window.onUserLoggedOut = function () { menuUser = null; return originalLogout.apply(this, arguments); };
+          const originalMenu = window.ipOpenMenu;
+          window.ipOpenMenu = function (...args) { setUser(menuUser); return originalMenu.apply(this, args); };
         })();
 
         sync('overview');
