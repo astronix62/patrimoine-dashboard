@@ -4,9 +4,15 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const read = file => fs.readFileSync(__dirname + '/../' + file, 'utf8');
 const html = read('index.html');
+const scripts = ['workspace.js','diagnostic.js'].map(file => {
+  assert(html.includes('src="' + file + '"'));
+  const source = read(file);
+  new vm.Script(source, {filename:file});
+  return source;
+});
 const symbols = [...read('icons.svg').matchAll(/<symbol id="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(symbols.length, new Set(symbols).size);
-for (const [,id] of html.matchAll(/(?:icons\.svg#|data-icon="|uiIcon\('|icon: '|ico: ')([a-z][a-z0-9-]*)/g)) {
+for (const [,id] of [html,...scripts].join('\n').matchAll(/(?:icons\.svg#|data-icon="|uiIcon\('|icon: '|ico: ')([a-z][a-z0-9-]*)/g)) {
   assert(symbols.includes(id), 'Missing icon '+id);
 }
 for (const [,source] of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) new vm.Script(source);

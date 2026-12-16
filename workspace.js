@@ -1,0 +1,68 @@
+// Le document reste le seul défilement vertical du contenu principal.
+function resetWorkspaceScroll() {
+  if (!isMobileView()) window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+(() => {
+  const root = document.documentElement;
+  const app = document.querySelector('.app');
+  const header = document.querySelector('.header');
+  const session = document.getElementById('authStatusBar');
+  const sidebar = document.getElementById('sidebar');
+  const score = document.getElementById('scoreMini');
+  const desktop = matchMedia('(min-width: 769px)');
+  const active = () => desktop.matches && !root.classList.contains('is-mobile');
+  let sessionHeight = 0, visible = -1;
+
+  function updateSidebar() {
+    const next = Math.max(0, sessionHeight - Math.max(0, scrollY));
+    if (visible === next) return;
+    visible = next;
+    sidebar.style.setProperty('--session-visible', next + 'px');
+    // Aucun écouteur bloquant sur le reste de la page.
+    if (next > .5 && active()) app.addEventListener('wheel', firstStep, {passive:false});
+    else app.removeEventListener('wheel', firstStep);
+  }
+  function measure() {
+    sessionHeight = active() ? session.getBoundingClientRect().height : 0;
+    root.style.setProperty('--header-height', header.getBoundingClientRect().height + 'px');
+    updateSidebar();
+  }
+  const sizes = new ResizeObserver(measure);
+  sizes.observe(header);
+  sizes.observe(session);
+  desktop.addEventListener('change', measure);
+  window.addEventListener('scroll', updateSidebar, {passive:true});
+  measure();
+
+  // Le premier cran peut dépasser la hauteur du bandeau. Ne borner que ce
+  // franchissement, sans intercepter les gestes de zoom ni les listes internes.
+  function atSession(event) {
+    return active() && event.cancelable && !event.defaultPrevented &&
+      !event.ctrlKey && !event.metaKey && !event.altKey && scrollY < sessionHeight - .5 &&
+      !document.querySelector('.modal-overlay.show, #authModal.show');
+  }
+  function firstStep(event) {
+    if (event.deltaY <= Math.abs(event.deltaX) || !atSession(event)) return;
+    for (let node = event.target; node && node !== document.body; node = node.parentElement) {
+      if (node.scrollHeight > node.clientHeight + node.scrollTop + 1 &&
+          /auto|scroll/.test(getComputedStyle(node).overflowY)) return;
+    }
+    const step = event.deltaMode === 0 ? event.deltaY : Infinity;
+    if (step + scrollY <= sessionHeight) return;
+    event.preventDefault();
+    window.scrollTo({ top: sessionHeight, behavior: 'instant' });
+  }
+
+  score.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    if (!event.repeat) score.click();
+  });
+  document.addEventListener('keydown', event => {
+    if (!['PageDown',' ','ArrowDown'].includes(event.key) || event.shiftKey || !atSession(event)) return;
+    if (event.target.closest('input, textarea, select, button, [role=button], [contenteditable], .sidebar')) return;
+    event.preventDefault();
+    window.scrollTo({top: sessionHeight, behavior: 'instant'});
+  });
+})();

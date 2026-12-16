@@ -442,7 +442,8 @@ async function checkClassic(browser,mode,options,classic) {
   await context.close();
   console.log('PASS '+mode+' navigation, icons, controls and layout.');
 }
-(async()=>{
+module.exports = {open, go, seed};
+if (require.main === module) (async()=>{
   for (const [name,type] of [['chromium',chromium],['webkit',webkit]]) {
     if(process.env.TEST_ENGINE && name!==process.env.TEST_ENGINE) continue;
     const browser=await type.launch({headless:true,...(name==='chromium'?{args:['--no-sandbox']}: {})});
