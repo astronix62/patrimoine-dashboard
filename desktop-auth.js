@@ -40,8 +40,8 @@ window.createDesktopAuth = function (modal) {
     get blocked() { return (desktop.matches && !user) || running; },
     get running() { return running; },
     setSession(next) {
+      if (!next || (user && user.id !== next.id)) cancel();
       user = next;
-      if (!user) cancel();
       root.classList.remove('auth-pending');
       sync();
     },

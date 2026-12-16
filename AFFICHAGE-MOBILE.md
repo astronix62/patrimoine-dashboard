@@ -234,8 +234,35 @@ et la fenêtre de connexion :
 - **iPhone v2** : arêtes plus arrondies, ombre plus nette, libellé d'aide qui
   disparaît après le premier glisser.
 
-### Icône Paramètres
-Dans le menu iPhone v2 (bouton « Menu » de la barre inférieure), l'icône
-« Paramètres » était un **soleil** (cercle + rayons). Elle est remplacée par
-un **engrenage** (SVG Feather « settings »), conformément à l'interface
-iPhone.
+### Icônes et raccourcis
+
+Les interfaces ordinateur, mobile classique et iPhone utilisent les mêmes
+pictogrammes Lucide. Le fichier local `icons.svg` regroupe les symboles utilisés.
+Sa licence figure dans `LICENSE-lucide.txt`. Les deux fichiers accompagnent
+`index.html` lors de la publication. Le navigateur charge les symboles via HTTP
+ou HTTPS. Ouvrir directement le fichier HTML depuis le disque peut les masquer.
+
+Sur iPhone, le bouton « + » apparaît dans l’en-tête des pages Comptes,
+Évolution et Analyse. Il reste accessible pendant le défilement sans masquer
+les champs de saisie. Les sélecteurs natifs conservent leurs libellés, avec
+un pictogramme à côté du choix actif.
+
+### Vérifications locales
+
+Les tests s’exécutent avec Node, Playwright, Chromium et WebKit.
+Les scénarios de navigateur utilisent un serveur local et simulent Supabase.
+Chart.js est chargé depuis le même CDN que dans l’application.
+
+```sh
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+Dans un second terminal, à la racine du projet, lancer les vérifications.
+
+```sh
+node tests/assets.cjs
+node tests/desktop-auth.cjs
+node tests/iphone-v2.cjs
+```
+
+La variable `TEST_ORIGIN` permet de choisir un autre port local.

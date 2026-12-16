@@ -2,7 +2,6 @@
 // PLAYWRIGHT_BROWSERS_PATH=/tmp/pw-browsers node tests/iphone-v2.cjs
 const { chromium, webkit, devices } = require('playwright');
 const assert = require('node:assert/strict');
-const { execFileSync } = require('node:child_process');
 const origin = process.env.TEST_ORIGIN || 'http://127.0.0.1:8000';
 const mock = `
   const testUser = { id: 'test-user', email: 'alice@example.com', user_metadata: {} };
@@ -42,7 +41,7 @@ const seed = () => {
   document.getElementById('authModal').classList.remove('show');
   document.body.style.overflow = '';
 };
-async function open(browser, options = {}, baseline = false, uiMode = 'v2') {
+async function open(browser, options = {}, uiMode = 'v2') {
   const context = await browser.newContext({ ...devices['iPhone 13'], ignoreHTTPSErrors:true, reducedMotion:'reduce', ...options });
   const errors = [];
   const page = await context.newPage();
@@ -50,10 +49,6 @@ async function open(browser, options = {}, baseline = false, uiMode = 'v2') {
   await context.addInitScript(mode => localStorage.setItem('patrimoine_iphone_ui', mode),uiMode);
   await page.route(url=>url.href.includes('@supabase/supabase-js'),route=>route.fulfill({contentType:'application/javascript',body:mock}));
   await page.route('**/*.supabase.co/**', route=>route.abort());
-  if (baseline) {
-    const body = execFileSync('git',['show','4e5381c:index.html'],{encoding:'utf8'});
-    await page.route(origin+'/',route=>route.fulfill({contentType:'text/html',body}));
-  }
   await page.goto(origin, {waitUntil:'networkidle'});
   await page.waitForFunction(()=>typeof window.refreshAuthUI==='function');
   await page.evaluate(()=>window.refreshAuthUI());
@@ -113,6 +108,8 @@ async function checkIphone(browser, engine) {
   await page.locator('#ipActList button').filter({hasText:'Supprimer'}).click();
   await page.waitForFunction(()=>D.history.length===3);
   assert.equal(await page.locator('#ipMonthsList .ip-row').count(),3);
+  assert.equal(await page.evaluate(()=>latestDelta()),-500);
+  assert.match(await page.locator('#kpi-delta').textContent(),/4,55/);
   await page.locator('#ipFab').click();
   const download = page.waitForEvent('download');
   await page.locator('#ipActList button').filter({hasText:'Exporter CSV'}).click();
@@ -122,6 +119,8 @@ async function checkIphone(browser, engine) {
   const form = page.locator('.expense-tool-form');
   assert.equal(await form.getAttribute('data-step'),'1');
   assert(await page.locator('#expRecurrence').isHidden());
+  assert(await page.locator('#ipHeader #ipFab').isVisible());
+  assert((await page.locator('#ipFab').boundingBox()).height >= 44);
   await page.locator('.ip-wiz-next').click();
   assert.equal(await form.getAttribute('data-step'),'1');
   await page.locator('#expAmount').fill('-1');
@@ -214,8 +213,18 @@ async function checkIphone(browser, engine) {
   assert(await page.locator('#projPatrimoinePanel').isVisible());
   assert(await page.locator('#projObjectifsPanel').isHidden());
 
+  await go(page,'comptes');
+  await page.locator('#ipAccList .ip-row').first().click();
+  await page.evaluate(()=>D.accounts.reverse());
+  await page.locator('#ipActList button').filter({hasText:'Modifier le compte'}).click();
+  await page.locator('#modal-editAccount').waitFor({state:'visible'});
+  assert.equal(await page.locator('#editAccName').inputValue(),'Compte courant');
+  assert.equal(await page.locator('#editAccType').inputValue(),'banque');
+  await page.keyboard.press('Escape');
+  await page.locator('#modal-editAccount').waitFor({state:'hidden'});
+  await page.evaluate(()=>D.accounts.reverse());
   await go(page,'parametres');
-  assert.equal(await css(page,'.settings-row:first-of-type','flexDirection').catch(()=>''),'row');
+  assert.equal(await css(page,'#notifPermRow','flexDirection').catch(()=>''),'row');
   assert.equal(await css(page,'#togglePushEnabled','width'),'50px');
   assert.equal(await css(page,'#togglePushEnabled','height'),'28px');
   await page.evaluate(()=>D.profile.prenom='Élodie');
@@ -230,7 +239,7 @@ async function checkIphone(browser, engine) {
   // Small, large and landscape iPhones: no horizontal overflow in touched pages.
   for (const width of [320,375,390,430,844]) {
     await page.setViewportSize({width,height:width===844?390:844});
-    for (const id of ['evolution','analyse','objectifs','projection','parametres']) {
+    for (const id of ['overview','comptes','evolution','analyse','objectifs','projection','parametres']) {
       await go(page,id);
       const dims=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));
       const overflowing = await page.locator('#page-'+id+' .panel, #page-'+id+' .expense-tool, #page-'+id+' .settings-section').evaluateAll(els=>els.filter(el=>el.getClientRects().length && el.getBoundingClientRect().right>innerWidth+1).map(el=>el.id || el.className));
@@ -251,24 +260,187 @@ async function checkIphone(browser, engine) {
   assert(await page.locator('#ipMonthsList [data-add-month]').isVisible());
   await page.locator('#ipMonthsList [data-add-month]').click();
   await page.locator('#modal-addHistorique').waitFor({state:'visible'});
+  await page.evaluate(()=>window.refreshAuthUI(null));
+  await page.keyboard.press('Escape');
+  assert(await page.locator('#authModal').isVisible());
   assert.deepEqual(errors,[]);
   await context.close();
   console.log('PASS '+engine+': iPhone v2 interactions, input validation, action identity, projection tabs, current profile, empty states and five screen sizes.');
 }
-async function signature(page) {
-  const result = {};
-  for (const id of ['evolution','analyse','objectifs','projection','parametres']) {
+async function checkDashboard(page) {
+  await go(page,'overview');
+  assert.equal(await page.locator('#ringPct').textContent(),'80%');
+  await page.locator('#ringEdit').click();
+  assert.equal(await page.locator('#editObjName').inputValue(),'Sécurité');
+  await page.keyboard.press('Escape');
+  await page.locator('#modal-editObjectif').waitFor({state:'hidden'});
+  const values = await page.evaluate(() => {
+    const balances = ['banque','livret','especes'].map(id => document.getElementById('kpi-'+id).textContent);
+    const previous = latestDelta();
+    D.history.pop();
+    renderOverview();
+    const after = latestDelta();
+    D.history = D.history.slice(0,2);
+    const worst = computeIndicatorsFromHistory().worstVal;
+    D.history = [];
+    D.accounts = [];
+    renderOverview();
+    renderEvolution();
+    renderProjection();
+    const projection = charts.projChart.data;
+    const valid = projection.datasets.every(d=>d.data.length===projection.labels.length);
+    return {balances:balances.map(b=>b.replace(/\s/g,'')), previous, after, worst,
+      empty:document.getElementById('kpi-delta').textContent, valid,
+      stats:document.getElementById('evoStats').textContent};
+  });
+  assert.deepEqual(values.balances,['4000€','8000€','0€']);
+  assert.deepEqual([values.previous,values.after,values.worst,values.empty,values.valid],[1500,-500,1000,'—',true]);
+  assert(!/NaN|Infinity/.test(values.stats));
+  await page.evaluate(seed);
+  await page.evaluate(()=>{ D.settings.currency='USD'; renderAll(); });
+  await go(page,'projection');
+  assert(await page.evaluate(()=>compactMoney(-1850).includes('$') &&
+    document.getElementById('projSummary').textContent.includes('$') &&
+    [...document.querySelectorAll('.currency-unit')].every(el=>el.textContent==='$')));
+  await go(page,'comptes');
+  await page.goBack();
+  await page.waitForSelector('#page-projection.active');
+  assert.equal(await page.locator('[data-nav="projection"][aria-current="page"]').count(),2);
+  await page.goForward();
+  await page.waitForSelector('#page-comptes.active');
+  const results = await page.evaluate(async () => {
+    const get = id=>document.getElementById(id);
+    const balances = ()=>D.accounts.map(a=>a.balance);
+    D.accounts[1].name = D.accounts[0].name;
+    D.transactions=[{id:98,account_id:2,account:'Ancien nom',cat:'Catégorie historique',
+      type:'expense',date:'2026-03-10',amount:60,desc:'Assurance maison'}];
+    renderComptes();
+    editTransaction(0);
+    const selected=[get('editTxAccount').value,get('editTxCat').value];
+    get('editTxAmount').value='-5';
+    await saveEditTransaction();
+    const invalid=balances();
+    get('editTxAmount').value='100';
+    await saveEditTransaction();
+    const same=balances();
+    editTransaction(0);
+    get('editTxAccount').value='1';
+    await saveEditTransaction();
+    const moved=balances();
+    const csv=parseCsvFile('Date;Description;Montant;Compte\n12/03/2026;Salaire;-15,50;Compte courant\n13/03/2026;Carte;+60;Compte courant');
+    get('expAmount').value='90';
+    get('expPayment').value='2';
+    evaluateExpense();
+    addExpenseAsTransaction();
+    const payment=get('txAccount').value;
+    closeModal('addTx');
+    return {selected,invalid,same,moved,payment,id:D.transactions[0].account_id,
+      csv:csv.rows.map(r=>[r.type,r.amount,r.account,r.valid])};
+  });
+  assert.deepEqual(results.selected,['2','Catégorie historique']);
+  assert.deepEqual(results.invalid,[4000,8000]);
+  assert.deepEqual(results.same,[4000,7960]);
+  assert.deepEqual(results.moved,[3900,8060]);
+  assert.equal(results.id,1);
+  assert.equal(results.payment,'2');
+  assert.deepEqual(results.csv,[['expense',15.5,null,false],['income',60,null,false]]);
+  await page.evaluate(seed);
+  const checks=await page.evaluate(async () => {
+    const get=id=>document.getElementById(id);
+    const csv=parseCsvFile('Date;Description;Débit;Crédit;Compte\n12/03/2026;Achat;90;;Épargne\n13/03/2026;Virement;;150;Épargne\n31/02/2026;Date impossible;;30;Épargne');
+    const before = supabaseClient.from;
+    const writes=[];
+    supabaseClient.from = table=>({
+      update:values=>({eq:async()=>{writes.push(table);return {error:table==='accounts'?{message:'Test'}:null}}}),
+      upsert:async()=>({error:{message:'Refus simulé'}})
+    });
+    try {
+      const toggle=get('toggleMensuel');
+      await handleToggleNotifPref('notif_mensuel',toggle);
+      get('settingBudget').value='';
+      await saveAllParametres();
+      const saved = await applyBalanceChange(D.accounts[0], -100);
+      return {writes, saved, balance:D.accounts[0].balance, toggle:toggle.getAttribute('aria-pressed'),
+        csv:csv.rows.map(r=>[r.type,r.amount,r.valid])};
+    } finally {supabaseClient.from=before}
+  });
+  assert.deepEqual(checks,{writes:['accounts'],saved:false,balance:4000,toggle:'true',
+    csv:[['expense',90,true],['income',150,true],['income',30,false]]});
+  const native=await page.evaluate(()=>{
+    const parsed=parseCsvFile('\uFEFF"TYPE";"DATE";"NOM/DESCRIPTION";"COMPTE";"CATEGORIE";"MONTANT";"TYPE TX"\r\n"COMPTE";"2026-03-10";"Épargne";"Banque";"Livret";"8000";"SOLDE"\r\n"TRANSACTION";"2026-03-10";"Virement";"Épargne";"Salaire";"200";"ENTRÉE"\r\n"HISTORIQUE";"Mars";"3000";"3000";"0";"0";"0"');
+    openImportCsvModal();
+    _importState.rows=parsed.rows;
+    _importState.detected=parsed.detected;
+    goToImportStep(2);
+    return parsed.rows.map(row=>[row.account,row.amount,row.type,row.valid]);
+  });
+  assert.deepEqual(native,[[2,200,'income',true]]);
+  const account=page.locator('#importPreviewBody [data-field="account"]');
+  await account.selectOption('');
+  assert(await page.locator('#importNextBtn').isDisabled());
+  await account.selectOption('1');
+  assert(await page.locator('#importNextBtn').isEnabled());
+  await page.locator('#importNextBtn').click();
+  assert(await page.locator('#importStep3Summary').isVisible());
+  await page.evaluate(()=>closeImportCsvModal());
+  const doubleClick=await page.evaluate(async()=>{
+    const initial=supabaseClient.from;
+    let writes=0;
+    supabaseClient.from=table=>table==='transactions'?{insert:row=>{
+      writes++;
+      return {select:()=>({single:async()=>({data:{...row,id:555}})})};
+    }}:initial(table);
+    try {
+      openModal('addTx');
+      document.getElementById('txAccount').value='2';
+      document.getElementById('txType').value='expense';
+      document.getElementById('txDesc').value='Courses';
+      document.getElementById('txAmount').value='10';
+      await Promise.all([addTransaction(),addTransaction()]);
+      return [writes,D.accounts[1].balance];
+    } finally {supabaseClient.from=initial}
+  });
+  assert.deepEqual(doubleClick,[1,7990]);
+  const session=await page.evaluate(async()=>{
+    const initial = supabaseClient.from;
+    let resume;
+    const pending = new Promise(resolve=>{resume=resolve});
+    const result = new Proxy({}, {get:(_,key)=>key==='then'?pending.then.bind(pending):()=>result});
+    supabaseClient.from = () => result;
+    D.profile.age = 45;
+    renderParametres();
+    const old = loadAllData();
+    supabaseClient.from = initial;
+    await refreshAuthUI(null);
+    resume({data:[{id:99,name:'Compte précédent',balance:42}],error:null});
+    await old;
+    return [D.accounts.length,document.getElementById('profileAge').value,document.getElementById('expenseResult')._lastAnalysis];
+  });
+  assert.deepEqual(session,[0,'',null]);
+  console.log('PASS balances, goals, history, currency, CSV, transaction edits, failures and stale session.');
+}
+async function checkClassic(browser,mode,options,classic) {
+  const {page,context,errors}=await open(browser,options,classic?'classic':'v2');
+  assert.equal(await page.locator('#ipMonthsPanel,.ip-wiz,.ip-evo-chips').count(),0);
+  assert(await page.locator('#ipTabbar').isHidden());
+  for (const id of ['overview','comptes','evolution','analyse','objectifs','projection','parametres']) {
     await go(page,id);
-    result[id] = await page.evaluate(id=>({
-      page:document.getElementById('page-'+id).innerHTML,
-      // Compare the specific overridden functions and styles with the pre-change file.
-      methods:[renderEvolution,renderAnalyse,renderObjectifs,evaluateExpense,resetExpenseTool,onUserLoggedIn].map(fn=>fn.toString()),
-      styles:['#evoDetailPeriod','.expense-tool-form','.settings-row','#togglePushEnabled','#projPatrimoinePanel','.obj-card .action-btns'].map(s=>{
-        const el=document.querySelector(s);if(!el)return null;const c=getComputedStyle(el);return [c.display,c.flexDirection,c.width,c.height];
-      })
-    }),id);
+    assert(await page.locator('#page-'+id).isVisible());
+    assert.equal(await page.locator('[data-nav="'+id+'"].active').count(),2);
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),mode+' '+id);
+    const issues=await page.evaluate(()=> {
+      const shown = selector=>[...document.querySelectorAll(selector)].filter(el=>el.getClientRects().length);
+      return [
+        ...shown('button').filter(el=>!(el.innerText.trim()||el.getAttribute('aria-label')||el.title)).map(el=>el.id||el.className),
+        ...shown('.ui-icon use').filter(el=>!el.getBBox().width).map(el=>el.getAttribute('href'))
+      ];
+    });
+    assert.deepEqual(issues,[],mode+' '+id+' accessible controls and rendered symbols');
   }
-  return result;
+  if (mode==='desktop') await checkDashboard(page);
+  assert.deepEqual(errors,[]);
+  await context.close();
+  console.log('PASS '+mode+' navigation, icons, controls and layout.');
 }
 (async()=>{
   for (const [name,type] of [['chromium',chromium],['webkit',webkit]]) {
@@ -282,16 +454,7 @@ async function signature(page) {
           ['android',{userAgent:'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36'},false],
           ['iphone-classic',{},true]
         ]) {
-          const snapshots=[];
-          for(const baseline of [true,false]) {
-            const {page,context,errors}=await open(browser,options,baseline,classic?'classic':'v2');
-            assert.equal(await page.locator('#ipMonthsPanel,.ip-wiz,.ip-evo-chips').count(),0);
-            snapshots.push(await signature(page));
-            assert.deepEqual(errors,[]);
-            await context.close();
-          }
-          assert.deepEqual(snapshots[1],snapshots[0],mode+' must match the baseline');
-          console.log('PASS '+mode+': unchanged DOM, business functions and computed styles compared with 4e5381c.');
+          await checkClassic(browser,mode,options,classic);
         }
       }
     } finally {await browser.close()}
