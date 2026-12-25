@@ -169,6 +169,7 @@ async function desktop(browser) {
   }
   await p.setViewportSize({width:1250,height:425});
   await p.focus('#scoreMini');
+  await p.waitForFunction(()=>sidebar.scrollTop>0 && scoreMini.getBoundingClientRect().bottom<=sidebar.getBoundingClientRect().bottom+1);
   assert(await p.evaluate(()=>sidebar.scrollTop > 0 && scoreMini.getBoundingClientRect().top>=document.querySelector('.header').getBoundingClientRect().bottom));
   assert.deepEqual(errors,[]);
   await context.close();

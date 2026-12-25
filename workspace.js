@@ -25,17 +25,40 @@ const resetWorkspaceScroll = (() => {
     if (next > .5 && active()) app.addEventListener('wheel', firstStep, {passive:false});
     else app.removeEventListener('wheel', firstStep);
   }
+  // Un contrôle déjà actif peut sortir de la zone visible après un zoom.
+  // Déplacer uniquement la liste latérale, sans faire défiler la page.
+  function revealFocus(){
+    const target=document.activeElement;
+    if(!active() || target===sidebar || !sidebar.contains(target))return;
+    const rect=target.getBoundingClientRect();
+    const area=sidebar.getBoundingClientRect();
+    if(!rect.height || !area.height)return;
+    const inset=parseFloat(getComputedStyle(sidebar).scrollPaddingTop)||0;
+    const over=rect.bottom-area.bottom+inset;
+    const under=rect.top-area.top-inset;
+    if(over>0)sidebar.scrollTop+=Math.ceil(over);
+    else if(under<0)sidebar.scrollTop+=Math.floor(under);
+  }
   function measure() {
     // WebKit peut conserver la valeur de 100dvh du cadre précédent au redimensionnement.
     if(active()){
       const height=window.innerHeight+'px';
       if(root.style.getPropertyValue('--workspace-height')!==height)root.style.setProperty('--workspace-height',height);
     }else root.style.removeProperty('--workspace-height');
+    // La hauteur effective peut différer de la consigne CSS pendant le zoom.
+    // Seule la colonne consomme cette mesure, sans boucle avec l’en-tête.
+    if(active()){
+      const occupied=header.getBoundingClientRect().height+'px';
+      if(sidebar.style.getPropertyValue('--occupied-header')!==occupied)sidebar.style.setProperty('--occupied-header',occupied);
+    }else sidebar.style.removeProperty('--occupied-header');
     sessionHeight = active() ? session.getBoundingClientRect().height : 0;
     updateSidebar();
+    revealFocus();
   }
+  sidebar.addEventListener('focusin',measure);
   const sizes = new ResizeObserver(measure);
   sizes.observe(session);
+  sizes.observe(header);
   desktop.addEventListener('change', measure);
   window.addEventListener('resize',measure,{passive:true});
   window.addEventListener('scroll', updateSidebar, {passive:true});
