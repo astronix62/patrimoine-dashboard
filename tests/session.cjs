@@ -79,8 +79,8 @@ async function bench(b,latency,options={}){
     window.readyMs=()=>Math.round(performance.now()-start);
   });
   await login();
-  await p.waitForFunction(()=>stats.enter!==undefined && (!window.dataLoad || !dataLoad.busy()));
-  await p.waitForTimeout(100);
+  await p.waitForFunction(()=>stats.enter!==undefined && (!dataLoad.busy() && document.getElementById("loadStatus").hidden));
+  await p.evaluate(()=>stats.complete=readyMs());
   const metrics=await p.evaluate(()=>({...stats,score:!!D.scoreBreakdown,plots:Object.keys(charts).length}));
   console.log({latency,...metrics,reads:requests.filter(r=>r.method==='GET').length,errors:errors.map(e=>e.split(' ')[0])});
   await context.close();
@@ -89,7 +89,7 @@ async function bench(b,latency,options={}){
 module.exports={openSession,fixture,bench};
 if(require.main===module)(async()=>{
  const b=await chromium.launch();
- try{for(const t of [50,250,800])await bench(b,t);
+ try{for(const t of [50,250,800])assert((await bench(b,t)).score);
  await bench(b,30,{fail:{indicators:403}});
  await bench(b,30,{noCharts:true});
  }finally{await b.close()}

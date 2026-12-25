@@ -347,3 +347,8 @@ html:has(.modal-overlay.show) { overflow:hidden }
   .factor { grid-template-columns:minmax(0,2fr) 1fr .8fr .8fr }
   .diagnostic-insights p + p { padding-top:0; border-top:none }
 }
+
+#loadStatus:not([hidden]) { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 12px; margin-bottom:var(--space); color:var(--text2); background:var(--panel-raised); border:1px solid var(--border-gold); border-radius:var(--control-radius) }
+#loadStatus button { white-space:normal; color:var(--gold-light) }
+[data-unavailable] > * { display:none !important }
+[data-unavailable]::before { content:attr(data-unavailable); display:block; color:var(--text2); font:400 13px/1.5 system-ui; padding:12px 0 }

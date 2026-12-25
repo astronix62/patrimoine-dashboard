@@ -5645,6 +5645,7 @@
 
       <!-- CONTENT -->
       <main class="content" id="mainContent">
+        <div id="loadStatus" role="status" hidden></div>
 
         <!-- ===== VUE D'ENSEMBLE ===== -->
         <div class="page active" id="page-overview">
@@ -7129,6 +7130,7 @@
 
     <div class="toast-container" id="toastContainer"></div>
 
+    <script src="loading.js"></script>
     <script src="workspace.js"></script>
     <script src="settings.js"></script>
     <script src="diagnostic.js"></script>
@@ -7725,44 +7727,6 @@
         return { changed, failed };
       }
 
-      async function syncLinkedObjectivesFromAccounts() {
-        const generation = sessionGeneration;
-        const links = readObjectiveAccountLinks();
-        for (const obj of D.objectives) {
-          if (generation !== sessionGeneration) return;
-          // Le lien peut venir de la colonne BDD account_id (compte réel,
-          // ou sentinel « __total__ » sur les colonnes texte) OU du stockage
-          // local (compte réel OU pseudo-compte « Patrimoine total »).
-          const accountId = (obj.accountId != null && obj.accountId !== '')
-            ? obj.accountId
-            : links[String(obj.id)];
-          if (accountId == null || accountId === '') continue;
-          if (String(accountId) === TOTAL_ACCOUNT_ID) {
-            obj.accountId = TOTAL_ACCOUNT_ID;
-            links[String(obj.id)] = TOTAL_ACCOUNT_ID;
-            await syncObjectiveAmount(obj, getTotal());
-            continue;
-          }
-          const account = D.accounts.find(a => String(a.id) === String(accountId));
-          if (!account) {
-            // CORRECTIF : ne JAMAIS détacher automatiquement un lien dont le
-            // compte est introuvable à l'instant T (chargement partiel, requête
-            // comptes en échec transitoire…). C'est ce détachement automatique
-            // qui faisait « se désactiver tout seul » le rattachement. On
-            // conserve le lien ; seul un détachement explicite (modale
-            // d'édition ou suppression de compte) le retire.
-            obj.accountId = accountId;
-            links[String(obj.id)] = String(accountId);
-            continue;
-          }
-          obj.accountId = account.id;
-          links[String(obj.id)] = String(account.id);
-          await syncObjectiveAmount(obj, account.balance);
-        }
-        if (generation === sessionGeneration) writeObjectiveAccountLinks(links);
-      }
-
-      // ======================== PERSISTANCE SUPABASE ========================
       function renderAll() {
         renderOverview();
         if (document.getElementById('page-comptes')?.classList.contains('active')) renderComptes();
@@ -7776,164 +7740,13 @@
       }
 
       let sessionGeneration = 0;
-      async function loadAllData() {
-        const generation = sessionGeneration;
-        if (!currentUserId) return;
-        try {
-          const [accRes, txRes, objRes, objAccountRes, objSortRes, histRes, histAccountValuesRes, setRes, indRes, profRes] = await Promise.all([
-            supabaseClient.from('accounts').select('*').eq('user_id', currentUserId).order('id', { ascending: true }),
-            supabaseClient.from('transactions').select('*').eq('user_id', currentUserId).order('date', { ascending: false }),
-            supabaseClient.from('objectives').select('*').eq('user_id', currentUserId).order('id', { ascending: true }),
-            supabaseClient.from('objectives').select('account_id').eq('user_id', currentUserId).limit(1),
-            supabaseClient.from('objectives').select('sort_order').eq('user_id', currentUserId).limit(1),
-            supabaseClient.from('net_worth_history').select('*').eq('user_id', currentUserId).order('month_date', { ascending: true }),
-            supabaseClient.from('net_worth_history').select('account_values').eq('user_id', currentUserId).limit(1),
-            supabaseClient.from('settings').select('*').eq('user_id', currentUserId).maybeSingle(),
-            supabaseClient.from('indicators').select('*').eq('user_id', currentUserId).maybeSingle(),
-            supabaseClient.from('profiles').select('*').eq('id', currentUserId).maybeSingle(),
-          ]);
-
-          if (generation !== sessionGeneration) return;
-          // Anciennes installations ne possèdent pas forcément `account_id`.
-          // Cette requête ne bloque pas le chargement : un stockage local sert de repli.
-          objectiveAccountIdColumn = !objAccountRes.error ||
-            (objRes.data || []).some(o => Object.prototype.hasOwnProperty.call(o, 'account_id'));
-          // L'absence n'est retenue que si elle est CONFIRMÉE : un simple raté
-          // transitoire de la sonde ne doit jamais couper les écritures BDD.
-          objectiveAccountColumnMissing = !objectiveAccountIdColumn &&
-            isMissingDbColumnError(objAccountRes.error, 'account_id');
-          // `sort_order` (optionnelle) : ordre personnalisé des objectifs.
-          const sortColSeen = !objSortRes.error ||
-            (objRes.data || []).some(o => Object.prototype.hasOwnProperty.call(o, 'sort_order'));
-          objectiveSortOrderColumnMissing = !sortColSeen &&
-            isMissingDbColumnError(objSortRes.error, 'sort_order');
-          historyAccountValuesColumn = !histAccountValuesRes.error ||
-            (histRes.data || []).some(h => Object.prototype.hasOwnProperty.call(h, 'account_values'));
-
-          if (accRes.error) throw accRes.error;
-          if (txRes.error) throw txRes.error;
-          if (objRes.error) throw objRes.error;
-          if (histRes.error) throw histRes.error;
-          if (setRes.error) throw setRes.error;
-          if (indRes.error) throw indRes.error;
-
-          D.accounts = (accRes.data || []).map(a => ({
-            id: a.id, name: a.name, balance: parseFloat(a.balance), type: a.type, bank: a.bank, icon: a.icon
-          }));
-
-          D.transactions = (txRes.data || []).map(t => ({
-            id: t.id, date: t.date, account: accountById(t.account_id)?.name ?? t.account_name, desc: t.description,
-            cat: t.category, amount: parseFloat(t.amount), type: t.type, account_id: t.account_id
-          }));
-
-          const savedObjectiveLinks = readObjectiveAccountLinks();
-          const linkHealList = [];
-          D.objectives = (objRes.data || []).map(o => {
-            const localAccountId = savedObjectiveLinks[String(o.id)];
-            const hasAccountColumn = Object.prototype.hasOwnProperty.call(o, 'account_id');
-            // account_id (BDD) référence un compte réel ; le lien local peut
-            // aussi porter le pseudo-compte « Patrimoine total »
-            // (TOTAL_ACCOUNT_ID). Priorité à la valeur BDD non nulle, sinon
-            // au lien local, pour ne perdre aucun rattachement.
-            const dbAccountId = hasAccountColumn ? o.account_id : null;
-            const accountId = (dbAccountId != null && dbAccountId !== '')
-              ? dbAccountId
-              : (localAccountId != null && localAccountId !== '' ? localAccountId : null);
-            // Lien porté uniquement par le stockage local : à réécrire en BDD
-            // (auto-guérison) pour être durable et partagé entre appareils.
-            if (accountId != null && accountId !== '' && (dbAccountId == null || dbAccountId === '')) {
-              linkHealList.push({ id: o.id, value: accountId });
-            }
-            return {
-              id: o.id, name: o.name, target: parseFloat(o.target), current: parseFloat(o.current) || 0,
-              date: o.target_date, color: o.color, isMain: o.is_main === true,
-              accountId
-            };
-          });
-          applySavedObjectiveOrder(D.objectives, objRes.data || []);
-
-          const savedHistoryAccountValues = readHistoryAccountValues();
-          D.history = (histRes.data || []).map(h => {
-            const databaseValues = normalizeHistoryAccountValues(h.account_values);
-            const hasAccountValuesColumn = Object.prototype.hasOwnProperty.call(h, 'account_values');
-            const localValues = savedHistoryAccountValues[String(h.month_date)];
-            const accountValues = databaseValues ||
-              (hasAccountValuesColumn && h.account_values != null ? {} : (localValues || null));
-            return {
-              id: h.id, m: h.month_label, total: parseFloat(h.total), livret: parseFloat(h.livret),
-              banque: parseFloat(h.banque), esp: parseFloat(h.especes), month_date: h.month_date,
-              accountValues
-            };
-          });
-
-          D.defaultSettings = !setRes.data;
-          D.defaultGoal = !setRes.data;
-          if (setRes.data) {
-            let goalValue = parseFloat(setRes.data.goal);
-            D.defaultGoal = !(goalValue > 0);
-            // Sécurité : si le goal récupéré est invalide (NaN, 0, ou négatif), on garde la valeur par défaut
-            if (isNaN(goalValue) || goalValue <= 0) {
-              goalValue = 20000; // même défaut que l'état initial et le champ Paramètres
-            }
-            D.settings = {
-              revenu: parseFloat(setRes.data.revenu), goal: goalValue,
-              budget: parseFloat(setRes.data.budget),
-              currency: setRes.data.currency, dateFormat: setRes.data.date_format
-            };
-          }
-
-          if (indRes.data) {
-            D.indicators = {
-              bestVal: parseFloat(indRes.data.best_val) || 0, bestDate: indRes.data.best_date || '-',
-              worstVal: parseFloat(indRes.data.worst_val) || 0, worstDate: indRes.data.worst_date || '-',
-              avgEpargne: parseFloat(indRes.data.avg_epargne) || 0
-            };
-          }
-
-          if (profRes && profRes.data) {
-            D.profile = {
-              prenom:    profRes.data.prenom    || '',
-              situation: profRes.data.situation || 'salarie',
-              age:       profRes.data.age       || null,
-              charges:   parseFloat(profRes.data.charges) || 0,
-              horizon:   profRes.data.horizon   || 'moyen'
-            };
-          }
-
-          // À chaque connexion, aligne le montant actuel des objectifs liés
-          // sur le dernier solde connu de leur compte.
-          await syncLinkedObjectivesFromAccounts();
-          // Auto-guérison : réécrit en BDD les liens connus seulement en
-          // stockage local (ancienne sauvegarde, purge locale, autre appareil).
-          for (const item of linkHealList) {
-            if (generation !== sessionGeneration) return;
-            await updateObjectiveRow(item.id, {},
-              String(item.value) === TOTAL_ACCOUNT_ID ? TOTAL_ACCOUNT_ID : item.value);
-          }
-          // Historique du score santé (sans échec fatal si la table est absente).
-          if (generation !== sessionGeneration) return;
-          await loadScoreHistory();
-          if (generation === sessionGeneration) renderAll();
-        } catch (err) {
-          if (generation !== sessionGeneration) return;
-          console.error('Erreur de chargement des données Supabase :', err);
-          showToast('Erreur de chargement des données : ' + (err.message || err), 'error');
-        }
-      }
-
       window.onUserLoggedIn = async function (user) {
         if (currentUserId && currentUserId !== user.id) window.onUserLoggedOut();
         currentUserId = user.id;
         const generation = ++sessionGeneration;
-        // Charge les types de compte et catégories de transaction
-        // personnalisés AVANT loadAllData() pour que les selects soient
-        // prêts au moment où les pages se rendent.
-        await Promise.all([loadAccountTypes(), loadTxCategories()]);
-        if (generation !== sessionGeneration) return;
-        await loadAllData();
-        if (generation !== sessionGeneration) return;
-        // Charge les préférences de notification + évalue les conditions
-        await loadNotifPrefs();
+        const loading = loadAllData();
+        // La restauration et l’animation ne dépendent pas du réseau secondaire.
+        await Promise.race([loading,new Promise(resolve=>setTimeout(resolve,150))]);
         if (generation !== sessionGeneration) return;
         // Affiche la modal d'avertissement du mode démo si l'utilisateur
         // s'est connecté avec le compte de démonstration. Cette modal
@@ -7993,6 +7806,7 @@
         const wasLoggedIn = currentUserId != null;
         currentUserId = null;
         sessionGeneration++;
+        dataLoad.reset();
         settingsUI.reset();
         if (wasLoggedIn) {
           window.ipCloseActions?.();
@@ -8041,12 +7855,12 @@
         } else renderAll();
       };
 
-      function requireLogin() {
+      function requireLogin(...keys) {
         if (!currentUserId) {
           showToast('Veuillez vous connecter pour effectuer cette action.', 'error');
           return false;
         }
-        return true;
+        return dataLoad.allow(...(keys.length ? keys : ['accounts','objectives','transactions','history','settings']));
       }
 
 
@@ -8128,7 +7942,8 @@
       const moneyFormats = new Map();
       function fmt(n, compact = false) {
         const cur = getCurrency();
-        const value = Number.isFinite(Number(n)) ? Number(n) : 0;
+        if(n==null || n==='' || !Number.isFinite(Number(n)))return '—';
+        const value = Number(n);
         const scale = compact === true && Math.abs(value) >= 1000 ? (Math.abs(value) >= 1e6 ? 1e6 : 1000) : 1;
         const digits = scale > 1 ? 1 : cur.code === 'JPY' ? 0 : 2;
         const key = cur.code + digits;
@@ -8454,6 +8269,7 @@
         if (renders[id]) renders[id]();
         if (tRenders[id]) deferredPageRender = setTimeout(tRenders[id], 40);
 
+        dataLoad.paint();
         // Sur mobile : ferme la sidebar après navigation et scrolle en haut
         if (isMobileView()) {
           closeMobileSidebar();
@@ -9801,14 +9617,15 @@
           el.style.display = showAllTypes ? '' : 'none';
         });
 
-        document.getElementById('kpi-total').textContent = fmt(total);
+        const known = dataLoad.ready('accounts');
+        document.getElementById('kpi-total').textContent = known ? fmt(total) : '—';
         const dEl = document.getElementById('kpi-delta');
         dEl.textContent = pct == null ? '—' : (pct > 0 ? '▲ +' : pct < 0 ? '▼ −' : '') + Math.abs(pct).toLocaleString('fr-FR') + ' %';
         dEl.className = 'kpi-delta' + (pct > 0 ? ' up' : pct < 0 ? ' down' : '');
 
         for (const [key, balance] of Object.entries({banque, livret, especes: esp})) {
-          document.getElementById('kpi-' + key).textContent = fmt(balance);
-          document.getElementById('kpi-' + key + '-pct').textContent = total > 0
+          document.getElementById('kpi-' + key).textContent = known ? fmt(balance) : '—';
+          document.getElementById('kpi-' + key + '-pct').textContent = known && total > 0
             ? (balance / total * 100).toLocaleString('fr-FR', {maximumFractionDigits: 1}) + ' % du total' : '—';
         }
 
@@ -9844,7 +9661,7 @@
         renderIndicateurs();
         renderApercu(total, delta);
         renderHealth();
-        renderInsights();
+        if (dataLoad.ready(...dataLoad.essentials)) renderInsights();
         calcScore();
       }
 
@@ -9895,7 +9712,7 @@
         // État « neuf » : aucune donnée saisie → affichage neutre au lieu
         // d'un 8/100 rouge « À améliorer » qui punissait le profil vierge
         // (le goal par défaut 20 000 € rendait la progression = 0).
-        if (D.accounts.length === 0 && D.history.length === 0 && D.transactions.length === 0 && D.objectives.length === 0) {
+        if (!dataLoad.ready(...dataLoad.essentials) || (D.accounts.length === 0 && D.history.length === 0 && D.transactions.length === 0 && D.objectives.length === 0)) {
           document.getElementById('scoreNum').textContent = '—';
           document.getElementById('scoreLabel').textContent = 'En attente de données';
           const f0 = document.getElementById('scoreFill');
@@ -10048,7 +9865,7 @@
         }
 
         // Historique mensuel du score (repli local si la table est absente).
-        persistScoreHistory(breakdown);
+        if(dataLoad.ready('scores') && !dataLoad.busy()) persistScoreHistory(breakdown);
         return breakdown;
       }
 
@@ -10133,35 +9950,6 @@
           if (scoreHistoryLastKey === key) scoreHistoryLastKey = null;
           if (isMissingScoreHistoryTable(error)) scoreHistoryTableMissing = true;
         });
-      }
-
-      async function loadScoreHistory() {
-        const generation = sessionGeneration;
-        if (!currentUserId || scoreHistoryTableMissing) {
-          D.scoreHistory = readScoreHistoryLocal();
-          return;
-        }
-        try {
-          const { data, error } = await supabaseClient.from('score_history')
-            .select('*').eq('user_id', currentUserId).order('month', { ascending: true });
-          if (generation !== sessionGeneration) return;
-          if (error) {
-            if (isMissingScoreHistoryTable(error)) scoreHistoryTableMissing = true;
-            D.scoreHistory = readScoreHistoryLocal();
-            return;
-          }
-          const db = (data || []).map(r => ({
-            month: r.month, score: parseFloat(r.score),
-            goal: parseFloat(r.goal), epargne: parseFloat(r.epargne),
-            coussin: parseFloat(r.coussin), regularite: parseFloat(r.regularite),
-            diversite: parseFloat(r.diversite)
-          }));
-          D.scoreHistory = mergeScoreHistory(db, readScoreHistoryLocal());
-          writeScoreHistoryLocal(D.scoreHistory);
-        } catch (e) {
-          if (generation !== sessionGeneration) return;
-          D.scoreHistory = readScoreHistoryLocal();
-        }
       }
 
       // ── Tableau de bord « Santé financière » (écran dédié, cliquable via scoreMini) ──
@@ -10614,7 +10402,7 @@
       }
 
       async function saveEditGoal() {
-        if (!requireLogin()) return;
+        if (!requireLogin('settings')) return;
         const goal = document.getElementById('editGoalVal').valueAsNumber;
         if (!(goal > 0)) return showToast('La cible doit être positive', 'error');
 
@@ -11509,7 +11297,7 @@
       }
 
       function showEvolutionMonthlyReminderIfNeeded() {
-        if (!evolutionMonthlyReminderPending || !currentUserId) return;
+        if (!evolutionMonthlyReminderPending || !currentUserId || !dataLoad.ready('history','accounts')) return;
         const month = localTodayStr().slice(0, 7);
         const sessionStamp = String(currentUserId) + ':' + month;
         if (evolutionMonthlyReminderSessionStamp === sessionStamp) {
@@ -14395,7 +14183,7 @@
       // les mêmes validations. Sérialiser évite les réponses hors ordre.
       let pendingSettings = Promise.resolve();
       function saveAllParametres(automatic = false) {
-        if (!requireLogin()) return;
+        if (!requireLogin('settings')) return;
         const revenu = document.getElementById('settingRevenu').valueAsNumber;
         const goal = document.getElementById('settingGoal').valueAsNumber;
         const budget = document.getElementById('settingBudget').valueAsNumber;
@@ -14487,7 +14275,7 @@
 
       let pendingProfile = Promise.resolve();
       function saveProfile() {
-        if (!requireLogin()) return;
+        if (!requireLogin('profile')) return;
         const prenom    = document.getElementById('profilePrenom')?.value.trim()  || '';
         const situation = document.getElementById('profileSituation')?.value      || 'salarie';
         if (document.querySelector('#prefs-profil input:invalid')) {
@@ -14792,7 +14580,7 @@
       }
 
       async function handleToggleNotifPref(field, btn) {
-        if (!requireLogin() || btn.disabled) return;
+        if (!requireLogin('notifications') || btn.disabled) return;
         const userId = currentUserId;
         const enabled = btn.classList.contains('off');
         const master = field === 'push_enabled';
@@ -14822,20 +14610,6 @@
           btn.disabled = master && (!('Notification' in window) || Notification.permission === 'denied');
           if (btn.disabled) syncNotificationPermission(false);
         }
-      }
-
-      async function loadNotifPrefs() {
-        const generation = sessionGeneration;
-        if (!currentUserId) return;
-        const { data, error } = await supabaseClient.from('notification_prefs')
-          .select('*').eq('user_id', currentUserId).maybeSingle();
-        if (generation !== sessionGeneration) return;
-        if (error) {
-          console.warn('Préférences de notification indisponibles', error.message);
-          return;
-        }
-        syncNotifPrefs(data || {});
-        if (data?.push_enabled) await evaluateNotifications(data);
       }
 
       // ── Évaluation des conditions de notification ───────────────────
@@ -15183,30 +14957,6 @@
       // Cache local des types (initialisé avec les défauts)
       D.accountTypes = [...DEFAULT_ACCOUNT_TYPES];
 
-      async function loadAccountTypes() {
-        const generation = sessionGeneration;
-        if (!currentUserId) return [...DEFAULT_ACCOUNT_TYPES];
-        try {
-          const { data, error } = await supabaseClient
-            .from('account_types')
-            .select('value,label')
-            .order('created_at', { ascending: true });
-          if (generation !== sessionGeneration) return;
-          if (error) {
-            // Si la table n'existe pas encore (ou RLS bloque), on retombe
-            // sur les types par défaut sans crash
-            console.warn('loadAccountTypes:', error.message);
-            D.accountTypes = [...DEFAULT_ACCOUNT_TYPES];
-          } else {
-            D.accountTypes = [...DEFAULT_ACCOUNT_TYPES, ...(data || [])];
-          }
-        } catch (e) {
-          if (generation !== sessionGeneration) return;
-          D.accountTypes = [...DEFAULT_ACCOUNT_TYPES];
-        }
-        return D.accountTypes;
-      }
-
       function getAllAccountTypes() {
         return D.accountTypes || DEFAULT_ACCOUNT_TYPES;
       }
@@ -15300,28 +15050,6 @@
       // ================================================================
       const DEFAULT_TX_CATEGORIES = ['Épargne', 'Revenu', 'Retrait', 'Virement'];
       D.txCategories = [...DEFAULT_TX_CATEGORIES];
-
-      async function loadTxCategories() {
-        const generation = sessionGeneration;
-        if (!currentUserId) return [...DEFAULT_TX_CATEGORIES];
-        try {
-          const { data, error } = await supabaseClient
-            .from('transaction_categories')
-            .select('label')
-            .order('created_at', { ascending: true });
-          if (generation !== sessionGeneration) return;
-          if (error) {
-            console.warn('loadTxCategories:', error.message);
-            D.txCategories = [...DEFAULT_TX_CATEGORIES];
-          } else {
-            D.txCategories = [...DEFAULT_TX_CATEGORIES, ...(data || []).map(r => r.label)];
-          }
-        } catch (e) {
-          if (generation !== sessionGeneration) return;
-          D.txCategories = [...DEFAULT_TX_CATEGORIES];
-        }
-        return D.txCategories;
-      }
 
       function getAllTxCategories() {
         return D.txCategories || DEFAULT_TX_CATEGORIES;
