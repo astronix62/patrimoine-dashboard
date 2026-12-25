@@ -42,7 +42,7 @@ async function desktop(b){
   p.setDefaultTimeout(25000);
   await login();
   await p.waitForSelector('#authModal.show',{state:'hidden'});
-  await p.waitForFunction(()=>!dataLoad.busy()&&charts.evoChart);
+  await p.waitForFunction(()=>!dataLoad.busy()&&!document.querySelector('.app').inert&&charts.evoChart);
   await p.evaluate(()=>deferEvolutionMonthlyReminder());
   await shot(p,'01-signature');
   const actualPinch=process.env.TEST_ENGINE!=='webkit';
@@ -107,7 +107,7 @@ async function desktop(b){
   await p.click('#themeCancel');
   assert.equal(await p.inputValue('#hex8'),'#65d5bf');
   await p.reload();
-  await p.waitForFunction(()=>!dataLoad.busy()&&charts.evoChart);
+  await p.waitForFunction(()=>!dataLoad.busy()&&!document.querySelector('.app').inert&&charts.evoChart);
   assert.equal(await p.evaluate(()=>charts.evoChart.data.datasets[0].borderColor),'#65d5bf');
   await p.evaluate(()=>deferEvolutionMonthlyReminder());
   await p.evaluate(()=>window.refreshAuthUI({user:{id:'another'}}));

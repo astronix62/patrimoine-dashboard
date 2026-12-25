@@ -9,7 +9,7 @@ async function scenario(browser,caption,options,test){
   try{
     await login();
     const ready=async()=>{
-      await p.waitForFunction(()=>currentUserId && !dataLoad.busy() && !document.querySelector('#authModal.show'));
+      await p.waitForFunction(()=>currentUserId && !dataLoad.busy() && !document.querySelector('#authModal.show') && !document.querySelector('.app').inert);
       await p.evaluate(()=>deferEvolutionMonthlyReminder());
       await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     };
@@ -124,6 +124,8 @@ async function scenario(browser,caption,options,test){
       await p.selectOption('#txAccount','1');
       await p.fill('#txDesc','Train');
       await p.fill('#txAmount','10');
+      assert.equal(await p.inputValue('#txDesc'),'Train');
+      assert.equal(await p.inputValue('#txAmount'),'10');
       await p.evaluate(()=>Promise.all([addTransaction(),addTransaction()]));
       assert.equal(precondition,'eq.4500');
       assert.equal(requests.filter(r=>r.table==='transactions'&&r.method==='POST').length,1);

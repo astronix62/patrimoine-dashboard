@@ -4,7 +4,7 @@
 @media (min-width:769px) {
   html:not(.is-mobile) {
     /* L’en-tête et la colonne se redimensionnent dans la même passe CSS. */
-    --header-height:clamp(56px,6.6vh,72px);
+    --header-height:clamp(56px,calc(var(--workspace-height,100vh) * .066),72px);
     scroll-padding-top: calc(var(--header-height) + 10px);
   }
   html:not(.is-mobile) :is(body,.app) { min-height:var(--workspace-height,100dvh) }

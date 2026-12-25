@@ -133,6 +133,7 @@ async function desktop(browser) {
     document.querySelectorAll('.modal-overlay').forEach(el=>el.classList.remove('show','closing'));
     document.body.style.overflow='';
   });
+  await p.waitForFunction(()=>dataLoad.state.objectives==='empty' && !dataLoad.busy() && document.getElementById('ringTitle').textContent!=='Objectif · —');
   assert.match(await p.textContent('#userEmailLabel'),/Visiteur/);
   assert.equal(await p.evaluate(()=>D.scoreBreakdown),null);
   assert.equal(await p.textContent('#ringTitle'),'Objectif à définir');
