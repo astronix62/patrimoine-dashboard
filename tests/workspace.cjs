@@ -134,7 +134,8 @@ async function desktop(browser) {
   });
   assert.match(await p.textContent('#userEmailLabel'),/Visiteur/);
   assert.equal(await p.evaluate(()=>D.scoreBreakdown),null);
-  assert.equal(await p.textContent('#ringTitle'),'Objectif par défaut');
+  assert.equal(await p.textContent('#ringTitle'),'Objectif à définir');
+  assert.equal(await p.textContent('#ringGoal'),'—');
   await p.click('#scoreMini');
   await p.waitForSelector('.diagnostic-empty');
   assert(!/Sécurité|Alice|<img/.test(await p.textContent('#diagnostic')));

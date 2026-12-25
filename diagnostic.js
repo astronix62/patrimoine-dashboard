@@ -29,12 +29,12 @@ function renderHealthDashboard() {
       missing:!b.goal && 'Objectif non défini',
       detail:`${b.goalName} · ${fmt(b.reached)} sur ${fmt(b.goal)}. Il reste ${fmt(Math.max(0,b.goal-b.reached))} à atteindre.`,
       advice:`Il reste ${fmt(Math.max(0,b.goal-b.reached))} pour « ${b.goalName} », soit environ ${fmt(Math.ceil((b.goal-b.reached)/12))} par mois sur un an.`},
-    {key:'epargne', title:'Taux d’épargne', icon:'piggy-bank', color:'#7cd7bc', score:b.pctEpargne,
+    {key:'epargne', title:'Hausses / revenu', icon:'piggy-bank', color:'#7cd7bc', score:b.pctEpargne,
       estimated:b.defaultSettings || !b.periods,
       missing:!(b.revenu > 0) && 'Revenu non défini ou nul',
-      detail:b.periods ? `${fmt(b.avgEpargne)} d’épargne moyenne pour ${fmt(b.revenu)} de revenu (${number(b.avgEpargne/b.revenu*100)} %). Le maximum est atteint à 50 %.` :
-        'Épargne inconnue. Le calcul utilise provisoirement zéro tant que deux relevés ne sont pas disponibles.',
-      advice:b.avgEpargne < b.revenu*.2 ? `${fmt(Math.ceil(.2*b.revenu-b.avgEpargne))} d’épargne supplémentaire par mois porterait le taux à 20 %.` : 'Le score maximal correspond à une épargne de 50 % du revenu.'},
+      detail:b.periods && b.revenu>0 ? `Ce ratio ne mesure pas votre épargne moyenne. ${fmt(b.avgEpargne)} de hausse moyenne pour ${fmt(b.revenu)} de revenu (${number(b.avgEpargne/b.revenu*100)} %). Le maximum est atteint à 50 %.` :
+        'Hausse inconnue. Le calcul utilise provisoirement zéro tant que deux relevés ne sont pas disponibles.',
+      advice:'Les hausses incluent aussi la valorisation des actifs. Comparez-les aux flux saisis dans Analyse.'},
     {key:'coussin', title:'Réserve de sécurité', icon:'shield-check', color:'#8cbcee', score:b.pctCoussin,
       estimated:b.estimatedCharges,
       missing:!b.charges && 'Charges et budget non définis',
@@ -123,7 +123,7 @@ function renderHealthDashboard() {
     <p>Chaque note sur 100 est multipliée par son poids, adapté à votre situation et à votre horizon.
     La somme est arrondie une seule fois après le calcul. Les valeurs affichées sont arrondies à deux décimales au maximum.
     La partie colorée représente les points obtenus et la partie sombre les points restants.
-    L’épargne moyenne retient uniquement les hausses sur les douze dernières variations. Les liquidités regroupent les comptes bancaires et les espèces.</p></details>`);
+    Le ratio hausses / revenu retient uniquement les hausses sur les douze dernières variations. Les liquidités regroupent les comptes bancaires et les espèces.</p></details>`);
 }
 
 // Les relevés réels, espacés par observation, restent consultables au clavier.

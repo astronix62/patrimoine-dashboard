@@ -178,6 +178,7 @@ const dataLoad = (() => {
       showToast('Actualisation de l’affichage impossible. Réouvrez la rubrique.','error');
     }
     paint();
+    showEvolutionMonthlyReminderIfNeeded();
     if(notificationPrefs && ready(...essentials,'transactions')){
       const prefs=notificationPrefs;
       notificationPrefs=null;
@@ -240,12 +241,12 @@ const dataLoad = (() => {
       document.getElementById('scoreLabel').textContent=busy()?'Chargement…':'Données insuffisantes';
       document.getElementById('scoreFill').style.width='0';
     }
-    for(const [sel,key] of [
-      ['#barChart,#donut-legend,#donut-total,#accountsList,#page-projection #projPatrimoinePanel','accounts'],
-      ['#objectifsList,.ring-wrap','objectives'],['#txList,#txTable','transactions'],
+    for(const [sel,key,...extra] of [
+      ['#barChart,#donut-legend,#page-projection #projPatrimoinePanel','accounts'],
+      ['#accountsList','accounts'],['#objectifsList','objectives'],['.ring-wrap,#projObjectifsPanel','objectives','accounts'],['#txList,#txTable','transactions'],
       ['#apercuList,#evoStats,#analyseStats','history'],['#healthWidget','settings']
     ])document.querySelectorAll(sel).forEach(el=>{
-      if(!currentUserId || ready(key) || state[key]==='partial')el.removeAttribute('data-unavailable');
+      if(!currentUserId || ready(key,...extra) || (state[key]==='partial' && ['#accountsList','#txList,#txTable','#objectifsList'].includes(sel)))el.removeAttribute('data-unavailable');
       else el.dataset.unavailable=state[key]==='loading'?'Chargement…':'Données indisponibles';
     });
   }

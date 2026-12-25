@@ -35,6 +35,9 @@ const seed = () => {
     {id:202,name:'Sécurité',target:10000,current:8000,date:'2027-12-01',color:'#4CAF50',isMain:true},
     {id:303,name:'Maison',target:80000,current:12000,date:'2030-01-01',color:'#2196F3',isMain:false}
   ];
+  D.settings={revenu:2200,goal:20000,budget:1800,currency:'EUR'};
+  dataLoad.state.settings=dataLoad.state.profile='ready';
+  D.defaultGoal=false;
   D.profile.prenom = 'Alice';
   renderAll();
   document.querySelectorAll('.modal-overlay.show').forEach(el=>el.classList.remove('show'));
@@ -352,7 +355,7 @@ async function checkDashboard(page) {
     const before = supabaseClient.from;
     const writes=[];
     supabaseClient.from = table=>({
-      update:values=>({eq:async()=>{writes.push(table);return {error:table==='accounts'?{message:'Test'}:null}}}),
+      update:values=>{const q={eq:()=>q,select:()=>q,single:async()=>{writes.push(table);return {error:table==='accounts'?{message:'Test'}:null}}};return q},
       upsert:async()=>({error:{message:'Refus simulé'}})
     });
     try {

@@ -5645,6 +5645,7 @@
 
       <!-- CONTENT -->
       <main class="content" id="mainContent">
+        <div id="movementStatus" role="alert" hidden></div>
         <div id="loadStatus" role="status" hidden></div>
 
         <!-- ===== VUE D'ENSEMBLE ===== -->
@@ -5657,7 +5658,7 @@
               <div class="kpi-label">PATRIMOINE TOTAL</div>
               <div class="kpi-value" id="kpi-total">—</div>
               <div class="kpi-delta up" id="kpi-delta">—</div>
-              <div class="kpi-sub">vs mois dernier</div>
+              <div class="kpi-sub">Dernier intervalle</div>
               <div class="sparkline-wrap"><canvas id="spark-total"></canvas></div>
             </div>
             <div class="kpi-card kpi-card-type">
@@ -5789,13 +5790,13 @@
                   <div class="ind-icon"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#trending-down"></use></svg></div>
                 </div>
                 <div class="indicator green">
-                  <div class="ind-label">ÉPARGNE MOY.</div>
+                  <div class="ind-label">HAUSSE MOY.</div>
                   <div class="ind-value" id="ind-avg" style="color:var(--green)">—</div>
-                  <div class="ind-sub">Hausses seules</div>
+                  <div class="ind-sub">Intervalles positifs</div>
                   <div class="ind-icon"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#piggy-bank"></use></svg></div>
                 </div>
                 <div class="indicator blue">
-                  <div class="ind-label">TAUX D'ÉPARGNE</div>
+                  <div class="ind-label">HAUSSES / REVENU</div>
                   <div class="ind-value" id="ind-rate" style="color:var(--blue)">—</div>
                   <div class="ind-sub">Revenus mens.</div>
                   <div class="ind-icon"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#chart-column"></use></svg></div>
@@ -5887,6 +5888,7 @@
             <button class="btn btn-ghost btn-sm" onclick="exportCSV()"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#file-down"></use></svg> Exporter CSV</button>
           </div>
           <div class="stat-cards-row" id="analyseStats"></div>
+          <p class="page-sub" id="flowNote"></p>
           <div class="grid-2eq" style="margin-bottom:10px">
             <div class="panel">
               <div class="panel-title" style="margin-bottom:10px;font-size:11px;color:var(--text3);letter-spacing:1px">
@@ -6047,7 +6049,7 @@
                     <th>Livret A</th>
                     <th>Banque</th>
                     <th>Espèces</th>
-                    <th>Taux épargne</th>
+                    <th>Variation / revenu</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
@@ -6075,7 +6077,7 @@
           <div class="page-header">
             <div>
               <div class="page-title">Projection du patrimoine</div>
-              <div class="page-sub">Les scénarios font varier à la fois le rendement et les versements mensuels.</div>
+              <div class="page-sub">Simulation non garantie · versements en fin de mois et capitalisation mensuelle.</div>
             </div>
           </div>
           <div class="proj-type-tabs">
@@ -6125,6 +6127,9 @@
                 <div class="panel-title">SIMULATEUR D'OBJECTIFS</div>
                 <select class="panel-action" id="goalSimSelect" onchange="renderGoalSimulator()"></select>
               </div>
+              <label id="goalDuration" hidden>Horizon indicatif sans échéance (mois)
+                <input class="form-input" type="number" id="durationMonths" value="60" min="1" max="600" onchange="renderGoalSimulator()">
+              </label>
               <div class="goal-sim-info" id="goalSimInfo"></div>
               <div class="proj-controls">
                 <div class="proj-ctrl-title">CONTRIBUTION MENSUELLE</div>
@@ -6294,9 +6299,9 @@
                 <div class="settings-row">
                   <div>
                     <label class="s-key" for="settingRevenu">Revenu mensuel net (<span class="currency-unit">€</span>)</label>
-                    <div class="s-desc" id="settingRevenuHint">Pour le calcul du taux d'épargne</div>
+                    <div class="s-desc" id="settingRevenuHint">Pour comparer les hausses au revenu</div>
                   </div>
-                  <input type="number" step="any" class="form-input" id="settingRevenu" aria-describedby="settingRevenuHint" value="2200"
+                  <input type="number" step="any" class="form-input" id="settingRevenu" aria-describedby="settingRevenuHint" placeholder="Non renseigné"
                     onchange="saveAllParametres(true)">
                 </div>
                 <div class="settings-row">
@@ -6304,7 +6309,7 @@
                     <label class="s-key" for="settingGoal">Objectif global (<span class="currency-unit">€</span>)</label>
                     <div class="s-desc" id="settingGoalHint">Patrimoine cible total</div>
                   </div>
-                  <input type="number" step="any" class="form-input" id="settingGoal" aria-describedby="settingGoalHint" value="20000"
+                  <input type="number" step="any" class="form-input" id="settingGoal" aria-describedby="settingGoalHint" placeholder="Non renseigné"
                     onchange="saveAllParametres(true)">
                 </div>
                 <div class="settings-row">
@@ -6312,7 +6317,7 @@
                     <label class="s-key" for="settingBudget">Budget mensuel (<span class="currency-unit">€</span>)</label>
                     <div class="s-desc" id="settingBudgetHint">Dépenses mensuelles prévues</div>
                   </div>
-                  <input type="number" step="any" class="form-input" id="settingBudget" aria-describedby="settingBudgetHint" value="1800"
+                  <input type="number" step="any" class="form-input" id="settingBudget" aria-describedby="settingBudgetHint" placeholder="Non renseigné"
                     onchange="saveAllParametres(true)">
                 </div>
                 <div class="settings-row">
@@ -6497,12 +6502,12 @@
       <div class="modal">
         <div class="modal-title"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#chart-column"></use></svg> Indicateurs clés</div>
         <p style="color:var(--text2);font-size:12px;line-height:1.6;margin-bottom:14px">
-          Les 4 indicateurs (Meilleur mois, Pire mois, Épargne moyenne,
-          Taux d'épargne) sont désormais <strong style="color:var(--gold)">calculés automatiquement</strong>
+          Les 4 indicateurs (Meilleur mois, Pire mois, Hausse moyenne,
+          Hausses / revenu) sont désormais <strong style="color:var(--gold)">calculés automatiquement</strong>
           à partir de votre historique de patrimoine.
         </p>
         <p style="color:var(--text2);font-size:12px;line-height:1.6;margin-bottom:18px">
-          L’épargne moyenne retient uniquement les hausses parmi les douze dernières variations du patrimoine.
+          La hausse moyenne retient les variations positives des douze derniers intervalles. Elle inclut les effets de valorisation et ne mesure pas l’épargne réelle.
           Les baisses et les périodes stables sont exclues. Le taux rapporte cette moyenne au revenu mensuel net.
         </p>
         <p style="color:var(--text2);font-size:12px;line-height:1.6;margin-bottom:18px">
@@ -7132,6 +7137,7 @@
 
     <script src="plots.js"></script>
     <script src="loading.js"></script>
+    <script src="movements.js"></script>
     <script src="workspace.js"></script>
     <script src="settings.js"></script>
     <script src="diagnostic.js"></script>
@@ -7536,7 +7542,7 @@
         transactions: [],
         objectives: [],
         history: [],
-        settings: { revenu: 2200, goal: 20000, budget: 1800 },
+        settings: { revenu:null, goal:null, budget:null },
         profile: { prenom: '', situation: 'salarie', age: null, charges: 0, horizon: 'moyen' },
         indicators: { bestVal: 0, bestDate: '-', worstVal: 0, worstDate: '-', avgEpargne: 0 },
         sidebarOpen: true
@@ -7756,6 +7762,7 @@
       window.onUserLoggedIn = async function (user) {
         if (currentUserId && currentUserId !== user.id) window.onUserLoggedOut();
         currentUserId = user.id;
+        movementGuard.reset();
         const generation = ++sessionGeneration;
         const loading = loadAllData();
         // La restauration et l’animation ne dépendent pas du réseau secondaire.
@@ -7820,6 +7827,7 @@
         currentUserId = null;
         sessionGeneration++;
         dataLoad.reset();
+        movementGuard.reset();
         Object.keys(charts).forEach(dc);
         settingsUI.reset();
         if (wasLoggedIn) {
@@ -7844,6 +7852,7 @@
         scoreHistoryLastKey = null;
         scoreHistoryTableMissing = false;
         document.getElementById('diagnostic').replaceChildren();
+        document.getElementById('insightsList').replaceChildren();
         D.accountTypes = [...DEFAULT_ACCOUNT_TYPES];
         D.txCategories = [...DEFAULT_TX_CATEGORIES];
         syncNotifPrefs();
@@ -7857,7 +7866,7 @@
         D.transactions = [];
         D.objectives = [];
         D.history = [];
-        D.settings = { revenu: 2200, goal: 20000, budget: 1800 };
+        D.settings = { revenu:null, goal:null, budget:null };
         D.profile = { prenom: '', situation: 'salarie', age: null, charges: 0, horizon: 'moyen' };
         D.indicators = { bestVal: 0, bestDate: '-', worstVal: 0, worstDate: '-', avgEpargne: 0 };
         if (wasLoggedIn) {
@@ -8084,6 +8093,9 @@
         setTimeout(() => { t.style.animation = 'slideOut 0.3s ease forwards'; setTimeout(() => t.remove(), 300) }, 2500);
       }
       function openModal(id) {
+        const writes=['addAccount','editAccount','addTx','editTx','addHistorique','editHistorique','addObjectif','editObjectif','editRepartition'];
+        if(writes.includes(id)&&!requireLogin())return;
+        if(id==='editGoal'&&!requireLogin('settings'))return;
         if (id === 'addObjectif') resetAddObjectifForm();
         if (id === 'editGoal') document.getElementById('editGoalVal').value = D.settings.goal;
         if (id === 'editBanque') renderEditAccountType('banque', 'editBanqueList');
@@ -9505,7 +9517,8 @@
       }
 
       // Lance l'import (étape 3 → exécution)
-      async function executeImport() {
+      function executeImport(){return movementGuard.run(importTransactions)}
+      async function importTransactions() {
         if (!_importState) return;
         if (!requireLogin()) return;
         const generation = sessionGeneration;
@@ -9530,64 +9543,13 @@
               type: r.type
             };
           });
-          // Une seule insertion : un rejet ne laisse aucun lot déjà importé à rejouer.
-          const { data: insertedRows, error } = await supabaseClient.from('transactions').insert(inserts).select();
-          if (generation !== sessionGeneration) return;
-          if (error) throw error;
-          // 3. Mise à jour des soldes des comptes impactés
-          const accountUpdates = Object.create(null);
-          const failures = [];
-          rows.forEach(r => {
-            if (!r.account) return;
-            if (!accountUpdates[r.account]) accountUpdates[r.account] = 0;
-            accountUpdates[r.account] += (r.type === 'income' ? r.amount : -r.amount);
-          });
-          for (const [accId, delta] of Object.entries(accountUpdates)) {
-            if (generation !== sessionGeneration) return;
-            const acc = accountById(accId);
-            if (!acc) continue;
-            const newBalance = (parseFloat(acc.balance) || 0) + delta;
-            const { error } = await supabaseClient.from('accounts')
-              .update({ balance: newBalance })
-              .eq('id', accId);
-            if (error) failures.push(accountLabel(acc));
-            else {
-              acc.balance = newBalance;
-              await syncLinkedObjectivesForAccount(acc, { silent: true });
-            }
-          }
-          // 4. Mise à jour locale de D.transactions : lignes retournées par
-          //    Supabase (avec leurs ids) quand c'est possible, re-tri par date
-          //    décroissante identique à loadAllData().
-          if (generation !== sessionGeneration) return;
-          const withIds = insertedRows?.length === inserts.length
-            ? insertedRows.map(r => ({
-                id: r.id,
-                date: r.date,
-                account: r.account_name,
-                desc: r.description,
-                cat: r.category,
-                amount: parseFloat(r.amount),
-                type: r.type,
-                account_id: r.account_id
-              }))
-            : null;
-          if (withIds) {
-            D.transactions = [...D.transactions, ...withIds].sort((a, b) => b.date.localeCompare(a.date));
-          } else {
-            // Le serveur peut limiter le nombre de lignes retournées.
-            await loadAllData();
-            if (generation !== sessionGeneration) return;
-          }
-          // 5. Rafraîchit l'UI
-          if (failures.length) showToast('Import effectué. Soldes à vérifier pour ' + failures.join(', '), 'error');
-          else showToast(`${rows.length} transaction${rows.length > 1 ? 's' : ''} importée${rows.length > 1 ? 's' : ''}`);
-          closeImportCsvModal();
-          renderComptes();
-          renderOverview();
-        } catch (err) {
-          errEl.textContent = 'Erreur d’import : ' + (err.message || err);
-          errEl.style.display = '';
+          const saved=await movementGuard.commit(inserts);
+          if(generation!==sessionGeneration)return;
+          if(saved || movementGuard.blocked() && !movementGuard.confirmed())closeImportCsvModal();
+          if(!saved)return;
+          afterSave(()=>{renderComptes();renderOverview()});
+          if(movementGuard.confirmed())showToast(`${rows.length} mouvements importés`);
+        } finally {
           nextBtn.disabled = false;
           nextBtn.innerHTML = uiIcon('check') + ' Valider l\'import';
         }
@@ -9656,7 +9618,7 @@
           if (totalLabel) totalLabel.textContent = 'PATRIMOINE TOTAL';
         }
 
-        const h = D.history;
+        const h = dataLoad.ready('history') ? D.history : [];
         mkSpark('spark-total', h.map(x => x.total), chartAccent);
         // Si on a 1 seul compte, on supprime les sparklines des 3 KPI cachés
         if (!showAllTypes) {
@@ -9667,7 +9629,12 @@
           mkSpark('spark-especes', h.map(x => x.esp), typeColor('especes'));
         }
 
-        renderDonut(total, livret, banque, esp);
+        if(known)renderDonut(total, livret, banque, esp);
+        else {
+          dc('donutChart');
+          document.getElementById('donut-total').textContent='—';
+          document.getElementById('donut-legend').replaceChildren();
+        }
         renderEvoChartMain();
         renderBarChart(total);
         renderTop3Chart();        // Mini-graphique Top 3 (point 6)
@@ -9675,8 +9642,10 @@
         renderIndicateurs();
         renderApercu(total, delta);
         renderHealth();
-        if (dataLoad.ready(...dataLoad.essentials)) renderInsights();
+        if (dataLoad.ready(...dataLoad.essentials,'transactions')) renderInsights();
+        else document.getElementById('insightsList').textContent = dataLoad.busy()?'Chargement…':'Données insuffisantes';
         calcScore();
+        if(currentUserId)dataLoad.paint();
       }
 
       // Mini-graphique "Top 3" des comptes les plus importants
@@ -10018,7 +9987,7 @@
           data: { labels: cats.map(c => c.name), datasets: [{ data: cats.map(c => c.val), backgroundColor: cats.map(c => c.color), borderColor: '#111', borderWidth: 2, hoverOffset: 4 }] },
           options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => positiveTotal ? ' ' + c.label + ' · ' + fmt(c.raw) + ' (' + ratio(c.raw) + ' %)' : c.label } } } }
         });
-        document.getElementById('donut-total').textContent = fmt(positiveTotal);
+        document.getElementById('donut-total').textContent = dataLoad.ready('accounts') ? fmt(positiveTotal) : '—';
         document.querySelector('.donut-lbl').textContent = positiveTotal > total + .005 ? 'Soldes positifs' : 'Total';
         document.getElementById('donut-legend').innerHTML = cats.map(c => `
     <div class="legend-item">
@@ -10119,7 +10088,7 @@
         const goal = main?.target ?? D.settings.goal;
         const reached = main?.current ?? total;
         document.getElementById('ringTitle').textContent = main ? 'Objectif · ' + main.name
-          : D.defaultGoal ? 'Objectif par défaut' : 'Objectif patrimoine';
+          : goal>0 ? 'Objectif patrimoine' : 'Objectif à définir';
         const edit = document.getElementById('ringEdit');
         edit.setAttribute('aria-label', main ? 'Modifier l’objectif principal' : 'Modifier l’objectif global');
         edit.onclick = () => main ? editObjectif(D.objectives.indexOf(main)) : openModal('editGoal');
@@ -10133,9 +10102,9 @@
         const ringPctEl = document.getElementById('ringPct');
         const ringGoalEl = document.getElementById('ringGoal');
         const ringReachedEl = document.getElementById('ringReached');
-        if (ringPctEl) ringPctEl.textContent = pct + '%';
-        if (ringGoalEl) ringGoalEl.textContent = fmt(goal);
-        if (ringReachedEl) ringReachedEl.textContent = fmt(reached);
+        if (ringPctEl) ringPctEl.textContent = goal>0 ? pct+'%' : '—';
+        if (ringGoalEl) ringGoalEl.textContent = goal>0 ? fmt(goal) : '—';
+        if (ringReachedEl) ringReachedEl.textContent = dataLoad.ready('accounts','objectives') ? fmt(reached) : '—';
 
         // Mise à jour de l'anneau SVG (couleur or + longueur proportionnelle)
         const rc = document.getElementById('ringCircle');
@@ -10191,7 +10160,8 @@
         //    On regarde les 12 derniers mois, ce qui est plus représentatif
         //    que tout l'historique (sinon un seul mois catastrophique en 2023
         //    tire la moyenne vers le bas pour toujours).
-        const recentDeltas = deltas.slice(-12).map(d => d.delta).filter(v => v > 0);
+        const changes = deltas.slice(-12).map(d => d.delta);
+        const recentDeltas = changes.filter(v => v > 0);
         const avgEpargne = recentDeltas.length > 0
           ? Math.round(recentDeltas.reduce((s, v) => s + v, 0) / recentDeltas.length)
           : 0;
@@ -10199,7 +10169,7 @@
         return {
           bestVal: best.val, bestDate: best.date,
           worstVal: worst.val, worstDate: worst.date,
-          avgEpargne: avgEpargne
+          avgEpargne, variationMoyenne: changes.reduce((a,b)=>a+b,0)/changes.length
         };
       }
 
@@ -10252,10 +10222,10 @@
         const recordVal = recordBalance(total);
 
         const items = [
-          { icon: 'trending-up', label: 'Variation ce mois', val: fmtDelta(delta) },
+          { icon: 'trending-up', label: 'Dernier intervalle', val: fmtDelta(delta) },
           { icon: 'chart-column', label: 'Variation cette année', val: fmtDelta(yearlyDelta) },
           { icon: 'star', label: 'Record historique', val: fmt(recordVal) },
-          { icon: 'calendar-days', label: 'Début du suivi', val: startLabel },
+          { icon: 'calendar-days', label: 'Début du suivi', val: escHtml(startLabel) },
         ];
         document.getElementById('apercuList').innerHTML = items.map(i => `
     <div class="apercu-item">
@@ -10377,8 +10347,7 @@
         if (!sel || !sel.value) return;
         const acc = D.accounts.find(a => String(a.id) === sel.value);
         if (!acc) return;
-        const { error } = await supabaseClient.from('accounts').update({ type }).eq('id', acc.id);
-        if (error) { showToast('Erreur : ' + error.message, 'error'); return; }
+        if (!await conditionalBalance(acc,{type})) return;
         acc.type = type;
         renderAll();
         renderEditAccountType(type, containerId);
@@ -10395,32 +10364,39 @@
     </div>`).join('');
       }
 
-      async function quickEditBalance(idx, val) {
+      function quickEditBalance(...args){return saveOnce('quickEditBalance',()=>writeQuickEditBalance(...args))}
+      async function writeQuickEditBalance(idx, val) {
+        const generation=sessionGeneration;
         if (!requireLogin()) return;
         const acc = D.accounts[idx];
         const balance = parseFloat(val);
         if (!acc || !Number.isFinite(balance)) return showToast('Saisissez un solde valide', 'error');
 
-        const { error } = await supabaseClient.from('accounts').update({ balance }).eq('id', acc.id);
-
-        if (error) { showToast('Erreur : ' + error.message, 'error'); return }
-
+        if (!await conditionalBalance(acc,{balance})) return;
+        if(generation!==sessionGeneration)return;
         acc.balance = balance;
         await syncLinkedObjectivesForAccount(acc);
+        if(generation!==sessionGeneration)return;
         renderObjectifs();
         renderOverview();
         showToast('Solde mis à jour');
       }
 
-      async function saveEditGoal() {
+      function saveEditGoal(...args){return saveOnce('saveEditGoal',()=>writeSaveEditGoal(...args))}
+      async function writeSaveEditGoal() {
+        const generation=sessionGeneration;
         if (!requireLogin('settings')) return;
         const goal = document.getElementById('editGoalVal').valueAsNumber;
         if (!(goal > 0)) return showToast('La cible doit être positive', 'error');
 
-        const { error } = await supabaseClient.from('settings').update({ goal }).eq('user_id', currentUserId);
+        const { error } = await (dataLoad.state.settings==='empty'
+          ? supabaseClient.from('settings').insert({user_id:currentUserId,goal})
+          : supabaseClient.from('settings').update({goal}).eq('user_id',currentUserId)).select('*').single();
+        if(generation!==sessionGeneration)return;
 
         if (error) { showToast('Erreur : ' + error.message, 'error'); return }
 
+        dataLoad.state.settings='ready';
         D.settings.goal = goal;
         D.defaultGoal = false;
         document.getElementById('settingGoal').value = D.settings.goal;
@@ -10660,10 +10636,13 @@
         openModal('reconcile');
       }
 
-      async function addAccount() {
+      function addAccount(...args){return saveOnce('addAccount',()=>writeAddAccount(...args))}
+      async function writeAddAccount() {
+        const generation=sessionGeneration;
         if (!requireLogin()) return;
         const name = document.getElementById('newAccName').value.trim();
-        const balance = parseFloat(document.getElementById('newAccBalance').value) || 0;
+        const balance = document.getElementById('newAccBalance').valueAsNumber;
+        if(!Number.isFinite(balance))return showToast('Solde requis, même si le compte est à zéro.','error');
         let type = document.getElementById('newAccType').value;
         const bank = document.getElementById('newAccBank').value.trim() || '-';
         if (!name) { showToast('Nom requis', 'error'); return }
@@ -10677,6 +10656,7 @@
             return;
           }
           const t = await createAccountTypeIfMissing(customLabel);
+          if(generation!==sessionGeneration)return;
           if (!t) return;
           type = t.value;
         }
@@ -10686,12 +10666,14 @@
         const { data, error } = await supabaseClient.from('accounts').insert({
           user_id: currentUserId, name, balance, type, bank, icon
         }).select().single();
+        if(generation!==sessionGeneration)return;
 
         if (error) { showToast('Erreur : ' + error.message, 'error'); return }
 
         D.accounts.push({ id: data.id, name: data.name, balance: parseFloat(data.balance), type: data.type, bank: data.bank, icon: data.icon });
         // Le patrimoine total change : resynchronise les objectifs rattachés.
         await syncLinkedObjectivesForAccount(D.accounts[D.accounts.length - 1], { silent: true });
+        if(generation!==sessionGeneration)return;
         closeModal('addAccount'); renderComptes(); renderOverview(); showToast('Compte ajouté');
         ['newAccName', 'newAccBalance', 'newAccBank', 'newAccCustomType'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
       }
@@ -10707,7 +10689,9 @@
         document.getElementById('editAccBank').value = a.bank;
       }
 
-      async function saveEditAccount() {
+      function saveEditAccount(...args){return saveOnce('saveEditAccount',()=>writeSaveEditAccount(...args))}
+      async function writeSaveEditAccount() {
+        const generation=sessionGeneration;
         if (!requireLogin()) return;
         const i = parseInt(document.getElementById('editAccIdx').value);
         const acc = D.accounts[i];
@@ -10726,25 +10710,25 @@
             return;
           }
           const t = await createAccountTypeIfMissing(customLabel);
+          if(generation!==sessionGeneration)return;
           if (!t) return;
           type = t.value;
         }
 
-        const { error } = await supabaseClient.from('accounts')
-          .update({ name, balance, type, bank })
-          .eq('id', acc.id);
-
-        if (error) { showToast('Erreur : ' + error.message, 'error'); return }
-
+        if (!await conditionalBalance(acc,{name,balance,type,bank})) return;
+        if(generation!==sessionGeneration)return;
         for (const t of D.transactions) {
           if (transactionAccount(t) === acc) t.account = name;
         }
         acc.name = name; acc.balance = balance; acc.type = type; acc.bank = bank;
         await syncLinkedObjectivesForAccount(acc);
+        if(generation!==sessionGeneration)return;
         closeModal('editAccount'); renderComptes(); renderObjectifs(); renderOverview(); showToast('Compte modifié');
       }
 
-      async function deleteAccount(i) {
+      function deleteAccount(...args){return saveOnce('deleteAccount',()=>writeDeleteAccount(...args))}
+      async function writeDeleteAccount(i) {
+        const generation=sessionGeneration;
         if (!requireLogin()) return;
         const acc = D.accounts[i];
         if (!acc) return;
@@ -10756,6 +10740,7 @@
           for (const obj of linkedObjectives) {
             const { error: linkError } = await supabaseClient.from('objectives')
               .update({ account_id: null }).eq('id', obj.id);
+            if(generation!==sessionGeneration)return;
             if (linkError && isMissingDbColumnError(linkError, 'account_id')) {
               objectiveAccountColumnMissing = true;
               objectiveAccountIdColumn = false;
@@ -10765,6 +10750,7 @@
               for (const previous of detachedInDatabase) {
                 await supabaseClient.from('objectives')
                   .update({ account_id: acc.id }).eq('id', previous.id);
+                if(generation!==sessionGeneration)return;
               }
               showToast('Impossible de détacher l’objectif du compte : ' + linkError.message, 'error');
               return;
@@ -10773,10 +10759,12 @@
           }
         }
 
-        const { error } = await supabaseClient.from('accounts').delete().eq('id', acc.id);
+        const { error } = await supabaseClient.from('accounts').delete().eq('user_id',currentUserId).eq('id', acc.id).eq('balance',acc.balance).select('id').single();
+        if(generation!==sessionGeneration)return;
         if (error) {
           for (const obj of detachedInDatabase) {
             await supabaseClient.from('objectives').update({ account_id: acc.id }).eq('id', obj.id);
+            if(generation!==sessionGeneration)return;
           }
           showToast('Erreur : ' + error.message, 'error');
           return;
@@ -10789,27 +10777,13 @@
         D.accounts.splice(i, 1);
         // Le patrimoine total change : resynchronise les objectifs rattachés.
         await syncLinkedObjectivesForAccount(null, { silent: true });
+        if(generation!==sessionGeneration)return;
         renderComptes(); renderObjectifs(); renderOverview(); showToast('Compte supprimé');
       }
 
-      // Une seule mutation de transaction à la fois, même en cas de double clic.
-      let pendingTransaction = null;
-      async function runTransaction(action, index) {
-        if (pendingTransaction === sessionGeneration) return;
-        const generation = sessionGeneration;
-        pendingTransaction = generation;
-        try {
-          await action(index);
-        } catch (error) {
-          if (generation === sessionGeneration) showToast('Enregistrement interrompu. Vérifiez les mouvements et les soldes avant de réessayer.', 'error');
-          console.error(error);
-        } finally {
-          if (pendingTransaction === generation) pendingTransaction = null;
-        }
-      }
-      function addTransaction() { return runTransaction(insertTransaction); }
-      function saveEditTransaction() { return runTransaction(updateTransaction); }
-      function deleteTx(index) { return runTransaction(removeTransaction, index); }
+      function addTransaction() { return movementGuard.run(insertTransaction); }
+      function saveEditTransaction() { return movementGuard.run(updateTransaction); }
+      function deleteTx(index) { return movementGuard.run(removeTransaction,index); }
 
       async function insertTransaction() {
         const generation = sessionGeneration;
@@ -10836,19 +10810,12 @@
         }
 
         if (generation !== sessionGeneration) return;
-        const { data, error } = await supabaseClient.from('transactions').insert({
-          user_id: currentUserId, account_id: acc.id, account_name: account,
-          date, description: desc, category: cat, amount, type
-        }).select().single();
-
-        if (generation !== sessionGeneration) return;
-        if (error) { showToast('Erreur : ' + error.message, 'error'); return }
-
-        const ok = await applyBalanceChange(acc, type === 'income' ? amount : -amount);
-        if (generation !== sessionGeneration) return;
-        D.transactions.unshift({ id: data.id, date: data.date, account: data.account_name, desc: data.description, cat: data.category, amount: parseFloat(data.amount), type: data.type, account_id: data.account_id });
-        D.transactions.sort((a,b) => b.date.localeCompare(a.date));
-        closeModal('addTx'); renderComptes(); renderOverview(); if (ok) showToast('Transaction ajoutée');
+        const done=await movementGuard.commit([{user_id:currentUserId,account_id:acc.id,account_name:account,
+          date,description:desc,category:cat,amount,type}]);
+        if(!done || generation!==sessionGeneration)return;
+        closeModal('addTx');
+        afterSave(()=>{renderComptes();renderOverview()});
+        if(movementGuard.confirmed())showToast('Transaction ajoutée');
         ['txDesc', 'txAmount', 'newTxCustomCat'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
       }
 
@@ -10858,33 +10825,9 @@
         if (!confirm('Supprimer cette transaction ?')) return;
         const t = D.transactions[i];
         if (!t) return;
-        const acc = transactionAccount(t);
-        if (generation !== sessionGeneration) return;
-        const { error } = await supabaseClient.from('transactions').delete().eq('id', t.id);
-
-        if (generation !== sessionGeneration) return;
-        if (error) { showToast('Erreur : ' + error.message, 'error'); return }
-
-        const ok = !acc || await applyBalanceChange(acc, t.type === 'income' ? -t.amount : t.amount);
-        if (generation !== sessionGeneration) return;
-        D.transactions = D.transactions.filter(item => item !== t);
-        renderComptes(); renderOverview();
-        if (ok) showToast('Transaction supprimée');
-      }
-
-      async function applyBalanceChange(account, change) {
-        if (!change) return true;
-        if (!D.accounts.includes(account)) return false;
-        const balance = account.balance + change;
-        const { error } = await supabaseClient.from('accounts').update({balance}).eq('id', account.id);
-        if (!D.accounts.includes(account)) return false;
-        if (error) {
-          showToast('Transaction enregistrée. Solde à vérifier pour « ' + account.name + ' »', 'error');
-          return false;
-        }
-        account.balance = balance;
-        const {failed} = await syncLinkedObjectivesForAccount(account);
-        return !failed;
+        if(!await movementGuard.commit([],t) || generation!==sessionGeneration)return;
+        afterSave(()=>{renderComptes();renderOverview()});
+        if(movementGuard.confirmed())showToast('Transaction supprimée');
       }
 
       // Ouvre la modal d'édition de transaction en pré-remplissant les champs.
@@ -10918,7 +10861,6 @@
 
         // Lecture du formulaire
         const newDate    = document.getElementById('editTxDate').value || localTodayStr();
-        const oldAcc = transactionAccount(t);
         const newAcc = accountById(document.getElementById('editTxAccount').value);
         if (!newAcc) return showToast('Sélectionnez un compte', 'error');
         const newAccount = newAcc.name;
@@ -10943,45 +10885,13 @@
           newCat = await createTxCategoryIfMissing(customLabel) || customLabel;
         }
 
-        // Mise à jour Supabase (on envoie amount en valeur absolue,
-        // le type (income/expense) détermine le signe)
         if (generation !== sessionGeneration) return;
-        const { error } = await supabaseClient.from('transactions')
-          .update({
-            date: newDate,
-            account_id: newAcc.id,
-            account_name: newAccount,
-            description: newDesc,
-            category: newCat,
-            amount: newAmount,
-            type: newType
-          })
-          .eq('id', t.id);
-
-        if (generation !== sessionGeneration) return;
-        if (error) { showToast('Erreur : ' + error.message, 'error'); return; }
-
-        const reverse = t.type === 'income' ? -t.amount : t.amount;
-        const forward = newType === 'income' ? newAmount : -newAmount;
-        // Même compte : une seule écriture, aucun solde intermédiaire.
-        const reversed = !oldAcc || oldAcc === newAcc || await applyBalanceChange(oldAcc, reverse);
-        if (generation !== sessionGeneration) return;
-        const applied = await applyBalanceChange(newAcc, oldAcc === newAcc ? reverse + forward : forward);
-        if (generation !== sessionGeneration) return;
-
-        t.account_id = newAcc.id;
-        t.date    = newDate;
-        t.account = newAccount;
-        t.desc    = newDesc;
-        t.amount  = newAmount;
-        t.type    = newType;
-        t.cat     = newCat;
-        D.transactions.sort((a,b) => b.date.localeCompare(a.date));
-
+        const done=await movementGuard.commit([{date:newDate,account_id:newAcc.id,account_name:newAccount,
+          description:newDesc,category:newCat,amount:newAmount,type:newType}],t);
+        if(!done || generation!==sessionGeneration)return;
         closeModal('editTx');
-        renderComptes();
-        renderOverview();
-        if (reversed && applied) showToast('Transaction modifiée');
+        afterSave(()=>{renderComptes();renderOverview()});
+        if(movementGuard.confirmed())showToast('Transaction modifiée');
       }
 
       // ======================== ÉVOLUTION ========================
@@ -11213,7 +11123,7 @@
         const recordVal = recordBalance(total);
         const stats = [
           { label: 'Croissance totale', val: fmtDelta(growth), color: growth < 0 ? 'var(--red)' : 'var(--green)' },
-          { label: 'Rendement total', val: first > 0 ? Math.round(growth / first * 100) + '%' : '—', color: 'var(--gold)' },
+          { label: 'Variation relative', val: first > 0 ? Math.round(growth / first * 100) + '%' : '—', color: 'var(--gold)' },
           { label: 'Mois de suivi', val: D.history.length + '', color: 'var(--blue)' },
           { label: 'Record atteint', val: fmt(recordVal), color: 'var(--gold)' },
         ];
@@ -11520,7 +11430,9 @@
           /column|schema cache|could not find|does not exist|not found|permission denied/.test(message));
       }
 
-      async function addHistorique() {
+      function addHistorique(...args){return saveOnce('addHistorique',()=>writeAddHistorique(...args))}
+      async function writeAddHistorique() {
+        const generation=sessionGeneration;
         if (!requireLogin()) return;
         const m = document.getElementById('histMois').value.trim();
         const amounts = collectHistoriqueAccountValues('add');
@@ -11540,13 +11452,18 @@
         };
         if (historyAccountValuesColumn) payload.account_values = amounts.values;
 
-        let saveResult = await supabaseClient.from('net_worth_history')
-          .upsert(payload, { onConflict: 'user_id,month_date' }).select().single();
+        const saveMonth=()=>{
+          const table=supabaseClient.from('net_worth_history');
+          const q=already ? table.update(payload).eq('user_id',currentUserId).eq('id',already.id).eq('total',already.total) : table.insert(payload);
+          return q.select().single();
+        };
+        let saveResult = await saveMonth();
+        if(generation!==sessionGeneration)return;
         if (saveResult.error && historyAccountValuesColumn && isUnsupportedHistoryAccountValuesColumn(saveResult.error)) {
           historyAccountValuesColumn = false;
           delete payload.account_values;
-          saveResult = await supabaseClient.from('net_worth_history')
-            .upsert(payload, { onConflict: 'user_id,month_date' }).select().single();
+          saveResult = await saveMonth();
+          if(generation!==sessionGeneration)return;
         }
         const { data, error } = saveResult;
         if (error) { showToast('Erreur : ' + error.message, 'error'); return }
@@ -11571,12 +11488,17 @@
       function renderAnalyse() {
         const h = D.history;
         const growthData = h.slice(1).map((x,i)=>x.total-h[i].total);
-        const avg = computeIndicatorsFromHistory().avgEpargne;
-
+        const {avgEpargne,variationMoyenne}=computeIndicatorsFromHistory();
+        const flows=computeRealFlows();
+        document.getElementById('flowNote').textContent =
+          'Sur les 12 derniers intervalles disponibles, même non consécutifs. Les variations incluent la valorisation et ne mesurent pas l’épargne. ' +
+          (!dataLoad.ready('transactions') ? 'Flux indisponibles.' : flows.hasData ?
+            `Solde moyen des flux saisis hors catégorie Virement sur ${flows.months} mois renseignés parmi les six derniers (mois en cours inclus) · ${fmtDelta(flows.margin)}/mois. Les saisies peuvent être incomplètes.` :
+            'Flux insuffisants sur six mois.');
         document.getElementById('analyseStats').innerHTML = [
-          { val: h.length >= 2 ? fmt(avg) : '—', lbl: 'Épargne moyenne · hausses seules' },
-          { val: h.length >= 2 && D.settings.revenu > 0 ? Math.round(avg / D.settings.revenu * 100) + '%' : '—', lbl: 'Taux d\'épargne moyen' },
-          { val: fmtDelta(latestDelta()), lbl: 'Variation ce mois' },
+          { val: h.length >= 2 ? fmt(avgEpargne) : '—', lbl: 'Hausse moyenne · hausses seules' },
+          { val: h.length >= 2 ? fmtDelta(variationMoyenne) : '—', lbl: 'Variation moyenne · tous intervalles' },
+          { val: fmtDelta(latestDelta()), lbl: 'Dernier intervalle' },
         ].map(s => `<div class="stat-card"><div class="s-val">${s.val}</div><div class="s-lbl">${s.lbl}</div></div>`).join('');
 
         plot(document.getElementById('distChart'), {
@@ -11698,7 +11620,7 @@
       // MOTEUR PROFIL & IMPACT RELATIF (v2)
       // ================================================================
       // Objectif : juger une dépense sur son IMPACT RELATIF pour l'utilisateur
-      // (sa marge réelle, son coussin, sa situation, son âge), et pas seulement
+      // (sa marge saisie, son coussin, sa situation, son âge), et pas seulement
       // sur le montant absolu. Les seuils « types » ci-dessous ne servent que
       // de CADRAGE prudent : dès que l'application possède les données réelles
       // de l'utilisateur (revenu, charges, patrimoine, transactions), ce sont
@@ -11761,7 +11683,9 @@
         const tx = D.transactions || [];
         const out = { hasData: false, income: 0, expense: 0, margin: 0, months: 0 };
         if (!tx.length) return out;
-        const recent = tx.filter(t => t.date && t.date >= _expenseCutoff6mois());
+        const now=new Date();
+        const today=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+        const recent = tx.filter(t => t.date && t.date >= _expenseCutoff6mois() && t.date<=today && t.cat?.trim().toLowerCase()!=='virement');
         if (recent.length < 2) return out;
         let inc = 0, exp = 0;
         recent.forEach(t => {
@@ -11780,7 +11704,7 @@
       // Date limite « il y a 6 mois » au format YYYY-MM-DD (heure locale).
       function _expenseCutoff6mois() {
         const d = new Date();
-        d.setMonth(d.getMonth() - 6);
+        d.setMonth(d.getMonth() - 5, 1);
         const p = n => String(n).padStart(2, '0');
         return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
       }
@@ -12125,11 +12049,11 @@
         } else if (epargneMoy > 0) {
           const curveEp = (recurrence === 'unique') ? EXPENSE_ANCHORS.oneOffSavings : EXPENSE_ANCHORS.recurringSavings;
           criteria.push({
-            key: 'epargne', block: 'fin', label: 'Épargne mensuelle', weight: W_FIN.epargne,
+            key: 'epargne', block: 'fin', label: 'Hausse moyenne', weight: W_FIN.epargne,
             score: Math.round(scoreFromAnchors(effortVsEpargne, curveEp)),
             detail: (recurrence === 'unique')
-              ? `consomme ${fr1(effortVsEpargne)} mois d'épargne (${fmt(epargneMoy)}/mois)`
-              : `représente ${Math.round(effortVsEpargne * 100)}% de votre épargne mensuelle (${fmt(epargneMoy)}/mois)`
+              ? `consomme ${fr1(effortVsEpargne)} hausses moyennes (${fmt(epargneMoy)})`
+              : `représente ${Math.round(effortVsEpargne * 100)}% de la hausse moyenne (${fmt(epargneMoy)})`
           });
         } else {
           missingData.push('épargne mensuelle');
@@ -12241,14 +12165,14 @@
               key: 'marge', block: 'fin', label: 'Marge mensuelle réelle', weight: W_FIN.revenu,
               score: Math.round(scoreFromAnchors(ratioMarge, curveM)),
               detail: (recurrence === 'unique')
-                ? `équivaut à ${fr1(ratioMarge)} mois de votre marge réelle (${fmt(realFlows.margin)}/mois)`
-                : `représente ${Math.round(ratioMarge * 100)}% de votre marge réelle (${fmt(realFlows.margin)}/mois)`
+                ? `équivaut à ${fr1(ratioMarge)} mois de votre marge saisie (${fmt(realFlows.margin)}/mois)`
+                : `représente ${Math.round(ratioMarge * 100)}% de votre marge saisie (${fmt(realFlows.margin)}/mois)`
             });
           } else {
             criteria.push({
               key: 'marge', block: 'fin', label: 'Marge mensuelle réelle', weight: W_FIN.revenu,
               score: 5,
-              detail: `creuse votre marge réelle, nulle ou négative (${fmt(realFlows.margin)}/mois) : toute dépense ajoute au déficit`
+              detail: `creuse votre marge saisie, nulle ou négative (${fmt(realFlows.margin)}/mois) : toute dépense ajoute au déficit`
             });
           }
         }
@@ -12508,7 +12432,7 @@
           const epargneFuture = Math.max(0, epargneMoy - montantMensuel);
           addComment(
             'lightbulb', 'insight',
-            `Après cette dépense, votre capacité d'épargne mensuelle passerait de <strong>${fmt(epargneMoy)}</strong> à environ <strong>${fmt(epargneFuture)}</strong>${epargneFuture === 0 ? ' <em>(plus aucune marge)</em>' : ''}.`,
+            `Après cette dépense, à valorisation constante, le repère basé sur les hausses passerait de <strong>${fmt(epargneMoy)}</strong> à environ <strong>${fmt(epargneFuture)}</strong>${epargneFuture === 0 ? ' <em>(plus aucune marge)</em>' : ''}.`,
             35
           );
         }
@@ -12553,8 +12477,8 @@
         // récurrence (mois consommés pour un ponctuel, % pour un récurrent)
         if (epargneMoy > 0 && !isPatrimoine && effortVsEpargne >= 1) {
           const text = (recurrence === 'unique')
-            ? `C'est l'équivalent de <strong>${Math.round(effortVsEpargne)} mois</strong> de votre épargne mensuelle moyenne (${fmt(epargneMoy)}/mois).`
-            : `C'est <strong>${Math.round(effortVsEpargne * 100)}% de votre épargne mensuelle moyenne</strong> (${fmt(epargneMoy)}/mois) — votre épargne mensuelle deviendrait <strong>négative</strong>.`;
+            ? `C'est l'équivalent de <strong>${Math.round(effortVsEpargne)} mois</strong> de la hausse moyenne (${fmt(epargneMoy)}/mois).`
+            : `C'est <strong>${Math.round(effortVsEpargne * 100)}% de la hausse moyenne</strong> (${fmt(epargneMoy)}/mois).`;
           addComment('piggy-bank', 'epargne', text, effortVsEpargne >= 3 ? 55 : 30);
         }
 
@@ -12773,11 +12697,11 @@
         // ses données d'entrée (et ce qui manque pour affiner).
         const baseParts = [];
         if (revenu > 0) baseParts.push(`revenu ${fmt(revenu)}/mois (déclaré)`);
-        if (epargneMoy > 0) baseParts.push(`épargne ${fmt(epargneMoy)}/mois (moy. 12 m.)`);
+        if (epargneMoy > 0) baseParts.push(`hausse moyenne ${fmt(epargneMoy)} (intervalles positifs, valorisation incluse)`);
         const nbAccs = (D.accounts || []).length;
         if (nbAccs > 0) baseParts.push(`${nbAccs} compte${nbAccs > 1 ? 's' : ''} (${fmt(totalPatrimoine)})`);
         if (charges > 0) baseParts.push(`charges ${fmt(charges)}/mois`);
-        if (realFlows.hasData) baseParts.push(`marge réelle ${fmt(realFlows.margin)}/mois (6 mois de transactions)`);
+        if (realFlows.hasData) baseParts.push(`marge saisie ${fmt(realFlows.margin)}/mois (${realFlows.months} mois saisis hors virements)`);
         if (budgetPrevu > 0) baseParts.push(`budget prévu ${fmt(budgetPrevu)}`);
         if (selAccount) baseParts.push(`compte sélectionné : « ${escHtml(selAccount.name)} » (${fmt(selAccSolde)})`);
         const baseHtml = baseParts.length > 0
@@ -13038,7 +12962,9 @@
         openModal('editHistorique');
       }
 
-      async function saveEditHistorique() {
+      function saveEditHistorique(...args){return saveOnce('saveEditHistorique',()=>writeSaveEditHistorique(...args))}
+      async function writeSaveEditHistorique() {
+        const generation=sessionGeneration;
         if (!requireLogin()) return;
         const i = parseInt(document.getElementById('editHistIdx').value);
         const row = D.history[i];
@@ -13060,12 +12986,14 @@
         if (historyAccountValuesColumn) payload.account_values = amounts.values;
 
         let updateResult = await supabaseClient.from('net_worth_history')
-          .update(payload).eq('id', row.id);
+          .update(payload).eq('user_id',currentUserId).eq('id', row.id).eq('total',row.total).select('id').single();
+        if(generation!==sessionGeneration)return;
         if (updateResult.error && historyAccountValuesColumn && isUnsupportedHistoryAccountValuesColumn(updateResult.error)) {
           historyAccountValuesColumn = false;
           delete payload.account_values;
           updateResult = await supabaseClient.from('net_worth_history')
-            .update(payload).eq('id', row.id);
+            .update(payload).eq('user_id',currentUserId).eq('id', row.id).eq('total',row.total).select('id').single();
+          if(generation!==sessionGeneration)return;
         }
         if (updateResult.error) { showToast('Erreur : ' + updateResult.error.message, 'error'); return }
 
@@ -13085,12 +13013,15 @@
         showToast('Données modifiées');
       }
 
-      async function deleteHistoriqueRow(i) {
+      function deleteHistoriqueRow(...args){return saveOnce('deleteHistoriqueRow',()=>writeDeleteHistoriqueRow(...args))}
+      async function writeDeleteHistoriqueRow(i) {
+        const generation=sessionGeneration;
         if (!requireLogin()) return;
         if (!confirm('Supprimer ce mois ?')) return;
         const row = D.history[i];
 
-        const { error } = await supabaseClient.from('net_worth_history').delete().eq('id', row.id);
+        const { error } = await supabaseClient.from('net_worth_history').delete().eq('user_id',currentUserId).eq('id', row.id).eq('total',row.total).select('id').single();
+        if(generation!==sessionGeneration)return;
 
         if (error) { showToast('Erreur : ' + error.message, 'error'); return }
 
@@ -13655,7 +13586,9 @@
         renderOverview();
       }
 
-      async function addObjectif() {
+      function addObjectif(...args){return saveOnce('addObjectif',()=>writeAddObjectif(...args))}
+      async function writeAddObjectif() {
+        const generation=sessionGeneration;
         if (!requireLogin()) return;
         const name = document.getElementById('objName').value.trim();
         const target = parseFloat(document.getElementById('objTarget').value);
@@ -13674,9 +13607,11 @@
           showToast('Sélectionnez un compte à rattacher à cet objectif.', 'error');
           return;
         }
-        const manualCurrent = parseFloat(document.getElementById('objCurrent').value) || 0;
+        const field = document.getElementById('objCurrent');
+        if(!linkedAccount && !field.validity.valid)return showToast('Montant actuel invalide','error');
+        const manualCurrent = field.value==='' ? 0 : field.valueAsNumber;
         const current = linkedAccount ? (parseFloat(linkedAccount.balance) || 0) : manualCurrent;
-        const date = document.getElementById('objDate').value || '2027-12-31';
+        const date = document.getElementById('objDate').value || null;
         const colors = ['#C8A84B', '#4CAF50', '#2196F3', '#FF9800', '#9C27B0', '#F44336'];
         const color = colors[D.objectives.length % colors.length];
 
@@ -13695,6 +13630,7 @@
           ? (isTotalLink ? TOTAL_ACCOUNT_ID : linkedAccount.id)
           : null;
         const insertResult = await insertObjectiveRow(insertPayload, linkValue);
+        if(generation!==sessionGeneration)return;
         const { data, error } = insertResult;
         if (error) { showToast('Erreur : ' + error.message, 'error'); return }
 
@@ -13740,7 +13676,9 @@
       // Sauvegarde les modifications de l'objectif depuis la modal.
       // Validation défensive : si l'utilisateur vide un champ, on garde
       // la valeur existante plutôt que d'envoyer 0 involontairement.
-      async function saveEditObjectif() {
+      function saveEditObjectif(...args){return saveOnce('saveEditObjectif',()=>writeSaveEditObjectif(...args))}
+      async function writeSaveEditObjectif() {
+        const generation=sessionGeneration;
         if (!requireLogin()) return;
         const i = parseInt(document.getElementById('editObjIdx').value);
         const obj = D.objectives[i];
@@ -13769,7 +13707,8 @@
           showToast('Sélectionnez un compte à rattacher à cet objectif.', 'error');
           return;
         }
-        const manualCurrent = currentRaw === '' ? obj.current : (parseFloat(currentRaw) || 0);
+        const manualCurrent = currentRaw === '' ? obj.current : Number(currentRaw);
+        if(!linkedAccount && !Number.isFinite(manualCurrent))return showToast('Montant actuel invalide','error');
         // Le montant actuel synchronisé (solde du compte lié ou patrimoine
         // total) est TOUJOURS enregistré dans le payload.
         const current = linkedAccount ? (parseFloat(linkedAccount.balance) || 0) : manualCurrent;
@@ -13781,6 +13720,7 @@
         const linkValue = isTotalLink ? TOTAL_ACCOUNT_ID : accountId;
 
         const updateResult = await updateObjectiveRow(obj.id, updatePayload, linkValue);
+        if(generation!==sessionGeneration)return;
         if (updateResult.error) { showToast('Erreur : ' + updateResult.error.message, 'error'); return; }
 
         obj.name = name;
@@ -13797,7 +13737,8 @@
         showToast('Objectif modifié');
       }
 
-      async function deleteObjectif(i) {
+      function deleteObjectif(...args){return saveOnce('deleteObjectif',()=>writeDeleteObjectif(...args))}
+      async function writeDeleteObjectif(i) {
         if (!requireLogin()) return;
         if (!confirm('Supprimer cet objectif ?')) return;
         const generation = sessionGeneration;
@@ -13932,10 +13873,15 @@
         const finalReal = dataReal[dataReal.length - 1];
         const finalOpt = dataOpt[dataOpt.length - 1];
         const finalPru = dataPru[dataPru.length - 1];
+        document.getElementById('projLegend').textContent = `Départ ${fmt(start)} · ${horizon} an${horizon>1?'s':''}`;
+        const split = (end,monthly,rate) => {
+          const paid=monthly*horizon*12;
+          return `${fmt(monthly)}/mois à ${+rate.toFixed(2)} %<br>Versé ${fmt(paid)} · Intérêts ${fmtDelta(end-start-paid)}`;
+        };
         document.getElementById('projSummary').innerHTML = [
-          { label: 'Scénario réaliste', val: fmt(finalReal), sub: `Épargne de ${fmt(epargne)}/mois • Rend. ${rend}%`, color: 'var(--green)' },
-          { label: 'Scénario optimiste', val: fmt(finalOpt), sub: `Épargne de ${fmt(Math.round(epargne * 1.5))}/mois • Rend. ${(rend * 1.5).toFixed(1)}%`, color: 'var(--blue)' },
-          { label: 'Scénario prudent', val: fmt(finalPru), sub: `Épargne de ${fmt(Math.round(epargne * 0.45))}/mois • Rend. ${(rend * 0.4).toFixed(1)}%`, color: 'var(--red)' },
+          { label: 'Scénario réaliste', val: fmt(finalReal), sub: split(finalReal,epargne,rend), color: 'var(--green)' },
+          { label: 'Scénario optimiste', val: fmt(finalOpt), sub: split(finalOpt,epargne*1.5,rend*1.5), color: 'var(--blue)' },
+          { label: 'Scénario prudent', val: fmt(finalPru), sub: split(finalPru,epargne*.45,rend*.4), color: 'var(--red)' },
         ].map(s => `
     <div class="panel" style="text-align:center">
       <div class="kpi-label">${s.label.toUpperCase()}</div>
@@ -14006,6 +13952,7 @@
           }
         }
         const obj = currentGoalSimObjective();
+        document.getElementById('goalDuration').hidden=!obj||!!obj.date;
         if (!obj) {
           const info = document.getElementById('goalSimInfo');
           if (info) info.innerHTML = '<div class="health-empty">Ajoutez un objectif dans l\'onglet « Objectifs » pour utiliser le simulateur.</div>';
@@ -14063,7 +14010,10 @@
             return months;
           }
         }
-        return 60; // 5 ans par défaut si aucune date
+        const input=document.getElementById('durationMonths');
+        const months=Math.min(600, Math.max(1, Math.round(input.valueAsNumber || 60)));
+        input.value=months;
+        return months;
       }
 
       function goalSimRequiredContribution(obj, rend, months) {
@@ -14116,9 +14066,14 @@
         const annuity = (m) => (t > 0 ? (Math.pow(1 + t, m) - 1) / t : m);
         const step = Math.max(1, Math.round(months / 24));
         const labels = [], data = [];
-        for (let m = 0; m <= months; m += step) {
-          labels.push('M' + m);
-          data.push(Math.round(obj.current * Math.pow(1 + t, m) + epargne * annuity(m)));
+        let reached = -1;
+        for (let m = 0; m <= months; m++) {
+          const amount=obj.current * Math.pow(1 + t, m) + epargne * annuity(m);
+          if(reached<0 && amount>=obj.target-1e-8)reached=m;
+          if(m%step===0 || m===months){
+            labels.push('M' + m);
+            data.push(Math.round(amount));
+          }
         }
         plot(canvas, {
           type: 'line',
@@ -14142,21 +14097,20 @@
           }
         });
 
-        // Résultat : date d'atteinte de l'objectif
-        let reached = -1;
-        for (let i = 0; i < data.length; i++) {
-          if (data[i] >= obj.target) { reached = i; break; }
-        }
         const res = document.getElementById('goalSimResult');
         if (!res) return;
         if (reached >= 0) {
-          const m = reached * step;
-          res.innerHTML = `<div class="goal-sim-ok"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#circle-check"></use></svg> À <b>${fmt(epargne)}/mois</b>, l'objectif est atteint en <b>${m} mois</b> (${goalSimFormatDateInMonths(m)}).</div>`;
+          const m = reached;
+          res.innerHTML = `<div class="goal-sim-ok"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#circle-check"></use></svg> À <b>${fmt(epargne)}/mois</b>, l’objectif serait atteint en <b>${m} mois</b> (${goalSimFormatDateInMonths(m)}).</div>`;
         } else {
           const finalWealth = data[data.length - 1];
           const remaining = Math.max(0, obj.target - finalWealth);
-          res.innerHTML = `<div class="goal-sim-ko"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#triangle-alert"></use></svg> À <b>${fmt(epargne)}/mois</b>, il restera <b>${fmt(remaining)}</b> à la date limite. Augmentez l'épargne.</div>`;
+          res.innerHTML = `<div class="goal-sim-ko"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#triangle-alert"></use></svg> À <b>${fmt(epargne)}/mois</b>, il resterait <b>${fmt(remaining)}</b> à cet horizon.</div>`;
         }
+        const note=document.createElement('p');
+        note.className='page-sub';
+        note.textContent=`Simulation indicative · ${months} mois · Versements ${fmt(epargne*months)} · Intérêts ${fmtDelta(data.at(-1)-obj.current-epargne*months)}`;
+        res.append(note);
       }
 
       function goalSimFormatDate(d) {
@@ -14191,13 +14145,16 @@
         pendingSettings = pendingSettings.then(async () => {
           if (generation !== sessionGeneration) return;
           if (Object.keys(values).some(key => D.settings[key] !== values[key])) {
-            const { error } = await supabaseClient.from('settings').update(values).eq('user_id', currentUserId).select('user_id').single();
+            const { error } = await (dataLoad.state.settings==='empty'
+              ? supabaseClient.from('settings').insert({...values,user_id:currentUserId})
+              : supabaseClient.from('settings').update(values).eq('user_id',currentUserId)).select('user_id').single();
             if (generation !== sessionGeneration) return;
             if (error) throw error;
+            dataLoad.state.settings='ready';
             Object.assign(D.settings, values);
             D.defaultGoal = false;
             D.defaultSettings = false;
-            renderOverview();
+            afterSave(renderAll);
           }
           if (finish('saved') && !automatic) showToast('Paramètres sauvegardés');
         }).catch(error => {
@@ -14261,7 +14218,7 @@
         if (prenom    && p.prenom    != null) prenom.value    = p.prenom;
         if (situation && p.situation)         situation.value = p.situation;
         if (age) age.value = p.age > 0 ? p.age : '';
-        if (charges   && p.charges   != null) charges.value   = p.charges;
+        if (charges) charges.value=p.charges??'';
         if (horizon   && p.horizon)           horizon.value   = p.horizon;
       }
 
@@ -14286,12 +14243,15 @@
         const finish = settingsUI.begin('profile', profile);
         pendingProfile = pendingProfile.then(async () => {
           if (generation !== sessionGeneration) return;
-          const { error } = await supabaseClient.from('profiles').update(profile).eq('id', currentUserId).select('id').single();
+          const { error } = await (dataLoad.state.profile==='empty'
+            ? supabaseClient.from('profiles').insert({...profile,id:currentUserId})
+            : supabaseClient.from('profiles').update(profile).eq('id',currentUserId)).select('id').single();
           if (generation !== sessionGeneration) return;
           if (error) throw error;
           D.profile = profile;
-          calcScore();
+          dataLoad.state.profile='ready';
           finish('saved');
+          afterSave(calcScore);
         }).catch(error => {
           if (generation === sessionGeneration && finish('error')) showToast('Erreur profil : ' + error.message, 'error');
         });
