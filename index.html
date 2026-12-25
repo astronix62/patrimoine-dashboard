@@ -19,6 +19,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Patrimoine Dashboard</title>
+  <link rel="stylesheet" href="signature.css">
   <link rel="stylesheet" href="desktop-auth.css">
   <script src="desktop-auth.js"></script>
 
@@ -296,7 +297,7 @@
       html.is-tiny .indicators { grid-template-columns: 1fr !important }
     }
 
-        :root {
+    :root {
       /* ── Zones sûres iPhone (Dynamic Island, encoche, barre d'accueil) ──
          `env()` vaut 0px sur les appareils sans encoche et la valeur
          réelle (ex. 47px / 34px) sur iPhone. On les centralise ici :
@@ -308,22 +309,6 @@
       /* Hauteur du clavier virtuel, mesurée en JS (visualViewport).
          Vaut 0px tant que le clavier est fermé. */
       --kb-offset: 0px;
-
-      --gold: #C8A84B;
-      --gold-light: #E8C96A;
-      --bg: #0A0A0A;
-      --bg2: #111111;
-      --bg3: #161616;
-      --bg4: #1C1C1C;
-      --border: #2A2A2A;
-      --border-gold: rgba(200, 168, 75, 0.35);
-      --text: #FFFFFF;
-      --text2: #B0B0B0;
-      --text3: #96969d;
-      --green: #4CAF50;
-      --red: #F44336;
-      --blue: #2196F3;
-      --amber: #FF9800;
     }
 
     body {
@@ -2124,10 +2109,10 @@
 
     /* Animation d'ouverture fluide pour toutes les modales (easeOutExpo) */
     .modal-overlay.show .modal {
-      animation: modalIn 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: modalIn var(--entrance) var(--ease);
     }
     @keyframes modalIn {
-      from { opacity: 0; transform: translateY(16px) scale(0.96); }
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
       to   { opacity: 1; transform: translateY(0) scale(1); }
     }
 
@@ -2866,7 +2851,7 @@
       padding: 10px 14px;
       font-size: 12px;
       color: var(--text);
-      animation: slideIn 0.3s ease;
+      animation: slideIn var(--transition) var(--ease);
       min-width: 180px;
       pointer-events: auto
     }
@@ -2998,15 +2983,15 @@
       border: 1px solid rgba(200, 168, 75, .16);
       border-radius: 30px;
       overflow: hidden;
-      background: linear-gradient(180deg, rgba(17, 17, 17, .96), rgba(10, 10, 10, .98));
-      box-shadow: 0 18px 60px rgba(0, 0, 0, .55);
+      background: var(--surface);
+      box-shadow: var(--shadow-dialog);
     }
 
     .auth-side {
       padding: 36px 34px;
       min-height: 680px;
       border-right: 1px solid rgba(200, 168, 75, .16);
-      background: linear-gradient(180deg, rgba(200, 168, 75, .04), transparent 26%), linear-gradient(135deg, rgba(255, 255, 255, .02), transparent 45%);
+      background: var(--warm-light);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -3179,7 +3164,7 @@
       width: calc(50% - 6px);
       height: 46px;
       border-radius: 12px;
-      background: linear-gradient(180deg, #E8C96A, #C8A84B);
+      background: var(--action-fill);
       box-shadow: 0 10px 24px rgba(200, 168, 75, .22);
       transition: transform .28s ease;
     }
@@ -3320,7 +3305,7 @@
       height: 56px;
       border: 0;
       border-radius: 16px;
-      background: linear-gradient(180deg, #E8C96A, #C8A84B);
+      background: var(--action-fill);
       color: #11161d;
       font: 700 .98rem 'Segoe UI', system-ui, sans-serif;
       cursor: pointer;
@@ -5471,6 +5456,7 @@
     }
   </style>
   <link rel="stylesheet" href="workspace.css">
+  <link rel="stylesheet" href="settings.css">
 </head>
 
 <body>
@@ -5578,14 +5564,14 @@
 
     <!-- HEADER -->
     <header class="header">
-      <div class="header-logo">
+      <a class="header-logo" href="#overview" aria-label="Patrimoine, revenir à la vue d’ensemble">
         <div class="logo-icon">PP</div>
         <div class="logo-text">
           <h1>PATRIMOINE</h1>
           <p>DASHBOARD PERSONNEL</p>
         </div>
-      </div>
-      <nav class="nav-tabs">
+      </a>
+      <nav class="nav-tabs" aria-label="Navigation principale">
         <button class="nav-tab active" data-nav="overview" aria-current="page" onclick="showPage('overview')">Vue d'ensemble</button>
         <button class="nav-tab" data-nav="evolution" onclick="showPage('evolution')">Évolution</button>
         <button class="nav-tab" data-nav="analyse" onclick="showPage('analyse')">Analyse</button>
@@ -5734,7 +5720,7 @@
             <div class="panel">
               <div class="panel-header">
                 <div class="panel-title">ÉVOLUTION DU PATRIMOINE</div>
-                <select class="panel-action" id="evoSelect" onchange="renderEvoChartMain()">
+                <select class="panel-action" id="evoSelect" aria-label="Période de l’évolution du patrimoine" onchange="renderEvoChartMain()">
                   <option value="all">Depuis le début</option>
                   <option value="1y">1 an</option>
                   <option value="6m">6 mois</option>
@@ -5804,7 +5790,7 @@
                 <div class="indicator green">
                   <div class="ind-label">ÉPARGNE MOY.</div>
                   <div class="ind-value" id="ind-avg" style="color:var(--green)">—</div>
-                  <div class="ind-sub">Par mois</div>
+                  <div class="ind-sub">Hausses seules</div>
                   <div class="ind-icon"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#piggy-bank"></use></svg></div>
                 </div>
                 <div class="indicator blue">
@@ -6088,7 +6074,7 @@
           <div class="page-header">
             <div>
               <div class="page-title">Projection du patrimoine</div>
-              <div class="page-sub">Simulez vos scénarios financiers</div>
+              <div class="page-sub">Les scénarios font varier à la fois le rendement et les versements mensuels.</div>
             </div>
           </div>
           <div class="proj-type-tabs">
@@ -6107,24 +6093,24 @@
             <div class="proj-ctrl-title">PARAMÈTRES DE SIMULATION</div>
             <div class="proj-sliders">
               <div class="slider-group">
-                <div class="slider-label">Épargne mensuelle</div>
+                <label class="slider-label" for="projEpargneInput">Épargne mensuelle</label>
                 <div class="slider-value"><span id="projEpargneVal">620</span> <span class="currency-unit">€</span>/mois</div>
-                <input type="range" min="0" max="3000" step="1" value="620" id="projEpargneRange"
+                <input type="range" min="0" max="3000" step="1" value="620" aria-label="Épargne mensuelle" id="projEpargneRange"
                   oninput="onProjChange()">
                 <input type="number" class="form-input" id="projEpargneInput" value="620" min="0" max="3000" step="1"
                   oninput="onProjInputChange('epargne')" style="margin-top:4px">
               </div>
               <div class="slider-group">
-                <div class="slider-label">Horizon (années)</div>
+                <label class="slider-label" for="projHorizonInput">Horizon (années)</label>
                 <div class="slider-value"><span id="projHorizonVal">5</span> ans</div>
-                <input type="range" min="1" max="30" step="1" value="5" id="projHorizonRange" oninput="onProjChange()">
+                <input type="range" min="1" max="30" step="1" value="5" aria-label="Horizon (années)" id="projHorizonRange" oninput="onProjChange()">
                 <input type="number" class="form-input" id="projHorizonInput" value="5" min="1" max="30"
                   oninput="onProjInputChange('horizon')" style="margin-top:4px">
               </div>
               <div class="slider-group">
-                <div class="slider-label">Rendement annuel estimé</div>
+                <label class="slider-label" for="projRendInput">Rendement annuel estimé</label>
                 <div class="slider-value"><span id="projRendVal">3.0</span>%</div>
-                <input type="range" min="0" max="15" step="0.1" value="3" id="projRendRange" oninput="onProjChange()">
+                <input type="range" min="0" max="15" step="0.1" value="3" aria-label="Rendement annuel estimé" id="projRendRange" oninput="onProjChange()">
                 <input type="number" class="form-input" id="projRendInput" value="3" min="0" max="15" step="0.1"
                   oninput="onProjInputChange('rend')" style="margin-top:4px">
               </div>
@@ -6218,174 +6204,238 @@
 
         <!-- ===== PARAMETRES ===== -->
         <div class="page" id="page-parametres">
-          <div class="page-header">
-            <div>
-              <div class="page-title">Paramètres</div>
-              <div class="page-sub">Personnalisez votre suivi et vos préférences.</div>
+          <div class="page-header"><h1 class="page-title">Paramètres</h1></div>
+          <div class="preferences">
+            <div class="settings-tabs" role="tablist" aria-label="Catégories de paramètres">
+              <button type="button" role="tab" id="tab-profil" aria-controls="prefs-profil" aria-selected="true" tabindex="0"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#user"></use></svg>Profil</button>
+              <button type="button" role="tab" id="tab-finances" aria-controls="prefs-finances" aria-selected="false" tabindex="-1"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#wallet"></use></svg>Finances</button>
+              <button type="button" role="tab" id="tab-notifications" aria-controls="prefs-notifications" aria-selected="false" tabindex="-1"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#bell"></use></svg>Notifications</button>
+              <button type="button" role="tab" id="tab-apparence" aria-controls="prefs-apparence" aria-selected="false" tabindex="-1"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#palette"></use></svg>Apparence</button>
+              <button type="button" role="tab" id="tab-donnees" aria-controls="prefs-donnees" aria-selected="false" tabindex="-1"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#folder-open"></use></svg>Données</button>
+              <button type="button" role="tab" id="tab-compte" aria-controls="prefs-compte" aria-selected="false" tabindex="-1"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#shield-check"></use></svg>Compte</button>
             </div>
-          </div>
-
-          <div class="settings-grid">
-          <!-- ── PROFIL ──────────────────────────────────────────────── -->
-          <div class="settings-section">
-            <div class="settings-title"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#user"></use></svg> Profil</div>
-            <div class="settings-row">
-              <div>
-                <label class="s-key" for="profilePrenom">Prénom</label>
-                <div class="s-desc" id="profilePrenomHint">Affiché dans les rapports et notifications</div>
+            <select class="filter-select" id="settingsCategory" aria-label="Catégorie de paramètres">
+              <option value="profil">Profil</option>
+              <option value="finances">Finances</option>
+              <option value="notifications">Notifications</option>
+              <option value="apparence">Apparence</option>
+              <option value="donnees">Données</option>
+              <option value="compte">Compte</option>
+            </select>
+            <section id="prefs-profil" class="settings-section" role="tabpanel" aria-labelledby="tab-profil" data-group="profile">
+              <div class="settings-intro">
+                <svg class="ui-icon" aria-hidden="true"><use href="icons.svg#user"></use></svg>
+                <h2>Votre profil</h2>
+                <p>Votre situation et votre horizon déterminent la pondération du score de santé financière.</p>
               </div>
-              <input type="text" class="form-input" style="width:160px" id="profilePrenom" aria-describedby="profilePrenomHint"
-                placeholder="Votre prénom" onchange="saveProfile()">
-            </div>
-            <div class="settings-row">
-              <div>
-                <label class="s-key" for="profileSituation">Situation</label>
-                <div class="s-desc" id="profileSituationHint">Ajuste le calcul du score de santé financière</div>
-              </div>
-              <select class="filter-select" id="profileSituation" aria-describedby="profileSituationHint" onchange="saveProfile()">
-                <option value="salarie">Salarié(e)</option>
-                <option value="independant">Indépendant(e) / Freelance</option>
-                <option value="etudiant">Étudiant(e)</option>
-                <option value="retraite">Retraité(e)</option>
-                <option value="sans_emploi">Sans emploi</option>
-              </select>
-            </div>
-            <div class="settings-row">
-              <div>
-                <label class="s-key" for="profileAge">Âge</label>
-                <div class="s-desc" id="profileAgeHint">Pour vos objectifs à long terme</div>
-              </div>
-              <input type="number" class="form-input" style="width:90px" id="profileAge" aria-describedby="profileAgeHint"
-                min="15" max="99" placeholder="–" onchange="saveProfile()">
-            </div>
-            <div class="settings-row">
-              <div>
-                <label class="s-key" for="profileCharges">Charges fixes mensuelles (<span class="currency-unit">€</span>)</label>
-                <div class="s-desc" id="profileChargesHint">Loyer, abonnements, remboursements — pour le coussin de sécurité</div>
-              </div>
-              <input type="number" class="form-input" style="width:110px" id="profileCharges" aria-describedby="profileChargesHint"
-                placeholder="0" min="0" onchange="saveProfile()">
-            </div>
-            <div class="settings-row">
-              <div>
-                <label class="s-key" for="profileHorizon">Horizon d'objectif</label>
-                <div class="s-desc" id="profileHorizonHint">Court (< 2 ans) · Moyen (2–10 ans) · Long (> 10 ans)</div>
-              </div>
-              <select class="filter-select" id="profileHorizon" aria-describedby="profileHorizonHint" onchange="saveProfile()">
-                <option value="court">Court terme</option>
-                <option value="moyen">Moyen terme</option>
-                <option value="long">Long terme</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- ── DONNÉES & COMPTES ────────────────────────────────────── -->
-          <div class="settings-section">
-            <div class="settings-title"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#lightbulb"></use></svg> Données & Comptes</div>
-            <div class="settings-row">
-              <div>
-                <label class="s-key" for="settingRevenu">Revenu mensuel net (<span class="currency-unit">€</span>)</label>
-                <div class="s-desc" id="settingRevenuHint">Pour le calcul du taux d'épargne</div>
-              </div>
-              <input type="number" class="form-input" style="width:110px" id="settingRevenu" aria-describedby="settingRevenuHint" value="2200"
-                onchange="saveAllParametres(true)">
-            </div>
-            <div class="settings-row">
-              <div>
-                <label class="s-key" for="settingGoal">Objectif global (<span class="currency-unit">€</span>)</label>
-                <div class="s-desc" id="settingGoalHint">Patrimoine cible total</div>
-              </div>
-              <input type="number" class="form-input" style="width:110px" id="settingGoal" aria-describedby="settingGoalHint" value="20000"
-                onchange="saveAllParametres(true)">
-            </div>
-            <div class="settings-row">
-              <div>
-                <label class="s-key" for="settingBudget">Budget mensuel (<span class="currency-unit">€</span>)</label>
-                <div class="s-desc" id="settingBudgetHint">Dépenses mensuelles prévues</div>
-              </div>
-              <input type="number" class="form-input" style="width:110px" id="settingBudget" aria-describedby="settingBudgetHint" value="1800"
-                onchange="saveAllParametres(true)">
-            </div>
-            <div class="settings-row">
-              <div>
-                <label class="s-key" for="settingStartDate">Début du suivi</label>
-                <div class="s-desc" id="settingStartDateHint">Dérivé de votre 1re entrée d'historique</div>
-              </div>
-              <input type="month" class="form-input" style="width:140px;background:var(--bg2);color:var(--text3);cursor:default" id="settingStartDate" aria-describedby="settingStartDateHint" readonly>
-            </div>
-          </div>
-          <div class="settings-section">
-            <div class="settings-title"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#bell"></use></svg> Notifications</div>
-            <!-- Bouton principal : active/désactive les push pour cet appareil -->
-            <div class="settings-row" id="notifPermRow">
-              <div>
-                <label class="s-key" for="togglePushEnabled">Activer les notifications</label>
-                <div class="s-desc" id="notifPermDesc">Recevoir des alertes lorsque le site est ouvert</div>
-              </div>
-              <button class="toggle off" id="togglePushEnabled" aria-describedby="notifPermDesc" aria-label="Activer les notifications" aria-pressed="false" onclick="handleTogglePush(this)"></button>
-            </div>
-            <div id="notifSubSettings" style="opacity:0.4;pointer-events:none">
-              <div class="settings-row">
-                <div>
-                  <label class="s-key" for="toggleMensuel">Rappel mensuel</label>
-                  <div class="s-desc" id="toggleMensuelHint">Rappel de mise à jour le 1er du mois</div>
+              <div class="settings-fields">
+                <div class="settings-row">
+                  <div>
+                    <label class="s-key" for="profilePrenom">Prénom</label>
+                    <div class="s-desc" id="profilePrenomHint">Affiché dans les rapports et notifications</div>
+                  </div>
+                  <input type="text" class="form-input" id="profilePrenom" aria-describedby="profilePrenomHint"
+                    placeholder="Votre prénom" onchange="saveProfile()">
                 </div>
-                <button class="toggle on" id="toggleMensuel" aria-describedby="toggleMensuelHint" aria-label="Rappel mensuel" aria-pressed="true" onclick="handleToggleNotifPref('notif_mensuel',this)"></button>
-              </div>
-              <div class="settings-row">
-                <div>
-                  <label class="s-key" for="toggleObjectif">Alerte objectif atteint</label>
-                  <div class="s-desc" id="toggleObjectifHint">À l’ouverture du site, si la cible est atteinte</div>
+                <div class="settings-row">
+                  <div>
+                    <label class="s-key" for="profileSituation">Situation</label>
+                    <div class="s-desc" id="profileSituationHint">Ajuste le calcul du score de santé financière</div>
+                  </div>
+                  <select class="filter-select" id="profileSituation" aria-describedby="profileSituationHint" onchange="saveProfile()">
+                    <option value="salarie">Salarié(e)</option>
+                    <option value="independant">Indépendant(e) / Freelance</option>
+                    <option value="etudiant">Étudiant(e)</option>
+                    <option value="retraite">Retraité(e)</option>
+                    <option value="sans_emploi">Sans emploi</option>
+                  </select>
                 </div>
-                <button class="toggle on" id="toggleObjectif" aria-describedby="toggleObjectifHint" aria-label="Objectif atteint" aria-pressed="true" onclick="handleToggleNotifPref('notif_objectif',this)"></button>
-              </div>
-              <div class="settings-row">
-                <div>
-                  <label class="s-key" for="toggleHebdo">Rapport hebdomadaire</label>
-                  <div class="s-desc" id="toggleHebdoHint">Résumé du lundi à l’ouverture du site</div>
+                <div class="settings-row">
+                  <div>
+                    <label class="s-key" for="profileAge">Âge</label>
+                    <div class="s-desc" id="profileAgeHint">Pour vos objectifs à long terme</div>
+                  </div>
+                  <input type="number" class="form-input" id="profileAge" aria-describedby="profileAgeHint"
+                    min="15" max="99" placeholder="–" onchange="saveProfile()">
                 </div>
-                <button class="toggle off" id="toggleHebdo" aria-describedby="toggleHebdoHint" aria-label="Bilan hebdomadaire" aria-pressed="false" onclick="handleToggleNotifPref('notif_hebdo',this)"></button>
+                <div class="settings-row">
+                  <div>
+                    <label class="s-key" for="profileCharges">Charges fixes mensuelles (<span class="currency-unit">€</span>)</label>
+                    <div class="s-desc" id="profileChargesHint">Loyer, abonnements, remboursements — pour le coussin de sécurité</div>
+                  </div>
+                  <input type="number" class="form-input" id="profileCharges" step="any" aria-describedby="profileChargesHint"
+                    placeholder="0" min="0" onchange="saveProfile()">
+                </div>
+                <div class="settings-row">
+                  <div>
+                    <label class="s-key" for="profileHorizon">Horizon de placement</label>
+                    <div class="s-desc" id="profileHorizonHint">Court (< 2 ans) · Moyen (2–10 ans) · Long (> 10 ans)</div>
+                  </div>
+                  <select class="filter-select" id="profileHorizon" aria-describedby="profileHorizonHint" onchange="saveProfile()">
+                    <option value="court">Court terme</option>
+                    <option value="moyen">Moyen terme</option>
+                    <option value="long">Long terme</option>
+                  </select>
+                </div>
+                <div class="settings-actions">
+                  <span class="save-state" role="status" aria-live="polite"></span>
+                  <button type="button" class="btn btn-gold" onclick="saveProfile()"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#save"></use></svg>Sauvegarder</button>
+                </div>
               </div>
-            </div>
-          </div>
-          <div class="settings-section">
-            <div class="settings-title"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#palette"></use></svg> Affichage</div>
-            <div class="settings-row">
-              <div>
-                <label class="s-key" for="settingCurrency">Devise d’affichage</label>
-                <div class="s-desc" id="settingCurrencyHint">Les montants ne sont pas convertis.</div>
+            </section>
+            <section id="prefs-finances" class="settings-section" role="tabpanel" aria-labelledby="tab-finances" data-group="settings" hidden>
+              <div class="settings-intro">
+                <svg class="ui-icon" aria-hidden="true"><use href="icons.svg#wallet"></use></svg>
+                <h2>Repères financiers</h2>
+                <p>Ces montants servent au calcul de vos indicateurs et au suivi de votre objectif global.</p>
               </div>
-              <select class="filter-select" style="width:auto" id="settingCurrency" aria-describedby="settingCurrencyHint" onchange="saveAllParametres(true)">
-                <option value="EUR">Euro (€)</option>
-                <option value="USD">Dollar ($)</option>
-                <option value="JPY">Yen (¥)</option>
-              </select>
-            </div>
-          </div>
-          <!-- Visible uniquement sur iPhone (classe is-iphone, voir CSS) -->
-          <div class="settings-section" id="iphoneUiSection">
-            <div class="settings-title"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#smartphone"></use></svg> Affichage iPhone</div>
-            <div class="settings-row">
-              <div>
-                <label class="s-key" for="iphoneUiMode">Interface iPhone</label>
-                <div class="s-desc" id="iphoneUiModeHint">Le mode Nouveau ajoute une barre de navigation et des commandes tactiles. Le changement recharge la page et s’applique uniquement à cet appareil.</div>
+              <div class="settings-fields">
+                <div class="settings-row">
+                  <div>
+                    <label class="s-key" for="settingRevenu">Revenu mensuel net (<span class="currency-unit">€</span>)</label>
+                    <div class="s-desc" id="settingRevenuHint">Pour le calcul du taux d'épargne</div>
+                  </div>
+                  <input type="number" step="any" class="form-input" id="settingRevenu" aria-describedby="settingRevenuHint" value="2200"
+                    onchange="saveAllParametres(true)">
+                </div>
+                <div class="settings-row">
+                  <div>
+                    <label class="s-key" for="settingGoal">Objectif global (<span class="currency-unit">€</span>)</label>
+                    <div class="s-desc" id="settingGoalHint">Patrimoine cible total</div>
+                  </div>
+                  <input type="number" step="any" class="form-input" id="settingGoal" aria-describedby="settingGoalHint" value="20000"
+                    onchange="saveAllParametres(true)">
+                </div>
+                <div class="settings-row">
+                  <div>
+                    <label class="s-key" for="settingBudget">Budget mensuel (<span class="currency-unit">€</span>)</label>
+                    <div class="s-desc" id="settingBudgetHint">Dépenses mensuelles prévues</div>
+                  </div>
+                  <input type="number" step="any" class="form-input" id="settingBudget" aria-describedby="settingBudgetHint" value="1800"
+                    onchange="saveAllParametres(true)">
+                </div>
+                <div class="settings-row">
+                  <div>
+                    <label class="s-key" for="settingStartDate">Début du suivi</label>
+                    <div class="s-desc" id="settingStartDateHint">Dérivé de votre 1re entrée d'historique</div>
+                  </div>
+                  <input type="month" class="form-input" id="settingStartDate" aria-describedby="settingStartDateHint" readonly>
+                </div>
+                <div class="settings-actions">
+                  <span class="save-state" role="status" aria-live="polite"></span>
+                  <button type="button" class="btn btn-gold" id="saveSettings" onclick="saveAllParametres()"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#save"></use></svg>Sauvegarder</button>
+                </div>
               </div>
-              <select class="filter-select" style="width:auto" id="iphoneUiMode" aria-describedby="iphoneUiModeHint" onchange="changeIphoneUiMode(this.value)">
-                <option value="classic">Classique</option>
-                <option value="v2">Nouveau</option>
-              </select>
-            </div>
-          </div>
-          </div>
-          <div class="settings-actions">
-            <button class="btn btn-gold" id="saveSettings" onclick="saveAllParametres()"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#save"></use></svg>Sauvegarder</button>
-            <button class="btn btn-ghost" onclick="exportCSV()"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#file-down"></use></svg>Exporter en CSV</button>
-          </div>
-          <div class="settings-actions account-actions">
-            <div><strong>Gestion des données</strong><p>Ces actions nécessitent une confirmation.</p></div>
-            <button class="btn btn-danger"
-              onclick="openResetDataModal()">Réinitialiser les données</button>
-            <button class="btn-delete-account" id="btnDeleteAccount" onclick="openDeleteAccountModal()">Supprimer mon compte</button>
+            </section>
+            <section id="prefs-notifications" class="settings-section" role="tabpanel" aria-labelledby="tab-notifications" data-group="notifications" hidden>
+              <div class="settings-intro">
+                <svg class="ui-icon" aria-hidden="true"><use href="icons.svg#bell"></use></svg>
+                <h2>Notifications</h2>
+                <p>Choisissez les rappels à recevoir. Leur disponibilité dépend des autorisations de ce navigateur.</p>
+              </div>
+              <div class="settings-fields">
+                <!-- Bouton principal : active/désactive les push pour cet appareil -->
+                <div class="settings-row" id="notifPermRow">
+                  <div>
+                    <label class="s-key" for="togglePushEnabled">Activer les notifications</label>
+                    <div class="s-desc" id="notifPermDesc">Recevoir des alertes lorsque le site est ouvert</div>
+                  </div>
+                  <button class="toggle off" id="togglePushEnabled" aria-describedby="notifPermDesc" aria-label="Activer les notifications" aria-pressed="false" onclick="handleTogglePush(this)"></button>
+                </div>
+                <div id="notifSubSettings" style="opacity:0.4;pointer-events:none">
+                  <div class="settings-row">
+                    <div>
+                      <label class="s-key" for="toggleMensuel">Rappel mensuel</label>
+                      <div class="s-desc" id="toggleMensuelHint">Rappel de mise à jour le 1er du mois</div>
+                    </div>
+                    <button class="toggle on" id="toggleMensuel" aria-describedby="toggleMensuelHint" aria-label="Rappel mensuel" aria-pressed="true" onclick="handleToggleNotifPref('notif_mensuel',this)"></button>
+                  </div>
+                  <div class="settings-row">
+                    <div>
+                      <label class="s-key" for="toggleObjectif">Alerte objectif atteint</label>
+                      <div class="s-desc" id="toggleObjectifHint">À l’ouverture du site, si la cible est atteinte</div>
+                    </div>
+                    <button class="toggle on" id="toggleObjectif" aria-describedby="toggleObjectifHint" aria-label="Objectif atteint" aria-pressed="true" onclick="handleToggleNotifPref('notif_objectif',this)"></button>
+                  </div>
+                  <div class="settings-row">
+                    <div>
+                      <label class="s-key" for="toggleHebdo">Rapport hebdomadaire</label>
+                      <div class="s-desc" id="toggleHebdoHint">Résumé du lundi à l’ouverture du site</div>
+                    </div>
+                    <button class="toggle off" id="toggleHebdo" aria-describedby="toggleHebdoHint" aria-label="Bilan hebdomadaire" aria-pressed="false" onclick="handleToggleNotifPref('notif_hebdo',this)"></button>
+                  </div>
+                </div>
+                <div class="settings-actions">
+                  <span class="save-state" role="status" aria-live="polite"></span>
+                </div>
+              </div>
+            </section>
+            <section id="prefs-apparence" class="settings-section" role="tabpanel" aria-labelledby="tab-apparence" data-group="settings" hidden>
+              <div class="settings-intro">
+                <svg class="ui-icon" aria-hidden="true"><use href="icons.svg#palette"></use></svg>
+                <h2>Affichage</h2>
+                <p>Personnalisez la présentation de vos montants et de votre interface.</p>
+              </div>
+              <div class="settings-fields">
+                <div class="settings-row">
+                  <div>
+                    <label class="s-key" for="settingCurrency">Devise d’affichage</label>
+                    <div class="s-desc" id="settingCurrencyHint">Les montants ne sont pas convertis.</div>
+                  </div>
+                  <select class="filter-select" id="settingCurrency" aria-describedby="settingCurrencyHint" onchange="saveAllParametres(true)">
+                    <option value="EUR">Euro (€)</option>
+                    <option value="USD">Dollar ($)</option>
+                    <option value="JPY">Yen (¥)</option>
+                  </select>
+                </div>
+                <div id="iphoneUiSection">
+                <div class="settings-row">
+                  <div>
+                    <label class="s-key" for="iphoneUiMode">Interface iPhone</label>
+                    <div class="s-desc" id="iphoneUiModeHint">Le mode Nouveau ajoute une barre de navigation et des commandes tactiles. Le changement recharge la page et s’applique uniquement à cet appareil.</div>
+                  </div>
+                  <select class="filter-select" id="iphoneUiMode" aria-describedby="iphoneUiModeHint" onchange="changeIphoneUiMode(this.value)">
+                    <option value="classic">Classique</option>
+                    <option value="v2">Nouveau</option>
+                  </select>
+                </div>
+                </div>
+                <div class="settings-actions">
+                  <span class="save-state" role="status" aria-live="polite"></span>
+                  <button type="button" class="btn btn-gold" onclick="saveAllParametres()"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#save"></use></svg>Sauvegarder</button>
+                </div>
+              </div>
+            </section>
+            <section id="prefs-donnees" class="settings-section" role="tabpanel" aria-labelledby="tab-donnees" data-group="" hidden>
+              <div class="settings-intro">
+                <svg class="ui-icon" aria-hidden="true"><use href="icons.svg#folder-open"></use></svg>
+                <h2>Vos données</h2>
+                <p>Conservez une copie de vos informations avant toute réinitialisation.</p>
+              </div>
+              <div class="settings-fields">
+                <div class="settings-row">
+                  <div><h3 class="s-key">Exporter en CSV</h3><p class="s-desc">Téléchargez vos comptes, transactions, relevés et objectifs sur cet appareil.</p></div>
+                  <button class="btn btn-ghost" onclick="exportCSV()"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#file-down"></use></svg>Exporter en CSV</button>
+                </div>
+                <div class="settings-row sensitive">
+                  <div><h3 class="s-key">Réinitialiser les données</h3><p class="s-desc">Efface les données financières après confirmation. Votre compte et votre profil sont conservés.</p></div>
+                  <button class="btn btn-danger" onclick="openResetDataModal()">Réinitialiser les données</button>
+                </div>
+              </div>
+            </section>
+            <section id="prefs-compte" class="settings-section" role="tabpanel" aria-labelledby="tab-compte" data-group="" hidden>
+              <div class="settings-intro">
+                <svg class="ui-icon" aria-hidden="true"><use href="icons.svg#shield-check"></use></svg>
+                <h2>Votre compte</h2>
+                <p>Pour conserver vos informations, exportez-les depuis la rubrique Données avant de supprimer votre compte.</p>
+              </div>
+              <div class="settings-fields">
+                <div class="settings-row sensitive">
+                  <div><h3 class="s-key">Suppression définitive</h3><p class="s-desc">Cette action supprime le compte et ses données. Vous devrez la confirmer par écrit.</p></div>
+                  <button class="btn-delete-account" id="btnDeleteAccount" onclick="openDeleteAccountModal()">Supprimer mon compte</button>
+                </div>
+              </div>
+            </section>
           </div>
         </div>
 
@@ -6449,6 +6499,10 @@
           Les 4 indicateurs (Meilleur mois, Pire mois, Épargne moyenne,
           Taux d'épargne) sont désormais <strong style="color:var(--gold)">calculés automatiquement</strong>
           à partir de votre historique de patrimoine.
+        </p>
+        <p style="color:var(--text2);font-size:12px;line-height:1.6;margin-bottom:18px">
+          L’épargne moyenne retient uniquement les hausses parmi les douze dernières variations du patrimoine.
+          Les baisses et les périodes stables sont exclues. Le taux rapporte cette moyenne au revenu mensuel net.
         </p>
         <p style="color:var(--text2);font-size:12px;line-height:1.6;margin-bottom:18px">
           Pour les faire évoluer, il suffit d'<strong>ajouter ou modifier des mois</strong>
@@ -7076,6 +7130,7 @@
     <div class="toast-container" id="toastContainer"></div>
 
     <script src="workspace.js"></script>
+    <script src="settings.js"></script>
     <script src="diagnostic.js"></script>
     <script>
       // Ne jamais injecter de SVG provenant des comptes ou de l’import.
@@ -7812,8 +7867,10 @@
           });
 
           D.defaultSettings = !setRes.data;
+          D.defaultGoal = !setRes.data;
           if (setRes.data) {
             let goalValue = parseFloat(setRes.data.goal);
+            D.defaultGoal = !(goalValue > 0);
             // Sécurité : si le goal récupéré est invalide (NaN, 0, ou négatif), on garde la valeur par défaut
             if (isNaN(goalValue) || goalValue <= 0) {
               goalValue = 20000; // même défaut que l'état initial et le champ Paramètres
@@ -7936,6 +7993,7 @@
         const wasLoggedIn = currentUserId != null;
         currentUserId = null;
         sessionGeneration++;
+        settingsUI.reset();
         if (wasLoggedIn) {
           window.ipCloseActions?.();
           window.ipCloseMenu?.();
@@ -7954,6 +8012,7 @@
         D.scoreHistory = [];
         D.scoreBreakdown = null;
         D.defaultSettings = true;
+        D.defaultGoal = true;
         scoreHistoryLastKey = null;
         scoreHistoryTableMissing = false;
         document.getElementById('diagnostic').replaceChildren();
@@ -7994,10 +8053,25 @@
       // Interface iPhone v2 : pas d'animation de tracé à chaque rafraîchissement
       // (les graphiques sont recréés à chaque rendu : l'animation répétée
       // saccade sur iPhone et n'apporte rien).
-      if (window.Chart && (document.documentElement.classList.contains('iphone-v2') || matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-        Chart.defaults.animation = false;
+      if (window.Chart) {
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+        const animate = () => {
+          Chart.defaults.animation = reduced.matches || document.documentElement.classList.contains('iphone-v2')
+            ? false : { duration: 280, easing: 'easeOutCubic' };
+          if (reduced.matches) Object.values(Chart.instances).forEach(chart => {
+            chart.stop();
+            chart.update('none');
+          });
+        };
+        animate();
+        reduced.addEventListener('change', animate);
       }
 
+      // Les couleurs des canvas sont résolues une fois à chaque chargement.
+      const themeStyle = getComputedStyle(document.documentElement);
+      const chartInk = themeStyle.getPropertyValue('--ink-muted').trim();
+      const chartAccent = themeStyle.getPropertyValue('--accent').trim();
+      const chartSecondary = themeStyle.getPropertyValue('--ink-secondary').trim();
       let charts = {};
 
       // ======================== DEVISE : symbole et locale ========================
@@ -8091,7 +8165,7 @@
       // Chart.js empile/chevauche les libellés (voire les masque tous).
       function monthAxisTicks(fontSize, maxTicks) {
         return {
-          color: '#96969d',
+          color: chartInk,
           font: { size: fontSize || 9 },
           maxRotation: 0,
           autoSkip: true,
@@ -8290,7 +8364,7 @@
           return;
         }
         if (event.key !== 'Tab') return;
-        const controls = [...dialog.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')]
+        const controls = [...dialog.querySelectorAll('button, input, select, textarea, a[href], summary, [tabindex="0"]')]
           .filter(el => !el.disabled && el.getClientRects().length && !el.closest('[inert]'));
         if (!controls.length) return;
         const first = controls[0], last = controls.at(-1);
@@ -8323,6 +8397,8 @@
         }
         o.addEventListener('click', e => {
           if (e.target !== o || o.id === 'modal-demoNotice') return;
+          if (o.id === 'modal-resetData') return closeResetDataModal();
+          if (o.id === 'modal-deleteAccount') return closeDeleteAccountModal();
           if (o.id === 'modal-evolutionReminder') {
             deferEvolutionMonthlyReminder();
             return;
@@ -8383,7 +8459,7 @@
           closeMobileSidebar();
           const content = document.getElementById('mainContent');
           if (content) content.scrollTop = 0;
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
         }
       }
 
@@ -9750,7 +9826,7 @@
         }
 
         const h = D.history;
-        mkSpark('spark-total', h.map(x => x.total), '#C8A84B');
+        mkSpark('spark-total', h.map(x => x.total), chartAccent);
         // Si on a 1 seul compte, on supprime les sparklines des 3 KPI cachés
         if (!showAllTypes) {
           ['spark-banque', 'spark-livret', 'spark-especes'].forEach(id => dc(id));
@@ -9808,8 +9884,8 @@
             maintainAspectRatio: false,
             plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + fmt(c.raw) + ' (' + (total > 0 ? (c.raw / total * 100).toFixed(0) : 0) + '%)' } } },
             scales: {
-              x: { ticks: { color: '#96969d', font: { size: 9 }, callback: compactMoney }, grid: { color: 'rgba(255,255,255,0.03)' } },
-              y: { ticks: { color: '#B0B0B0', font: { size: 11 } }, grid: { display: false } }
+              x: { ticks: { color: chartInk, font: { size: 9 }, callback: compactMoney }, grid: { color: 'rgba(255,255,255,0.03)' } },
+              y: { ticks: { color: chartSecondary, font: { size: 11 } }, grid: { display: false } }
             }
           }
         });
@@ -9952,6 +10028,7 @@
           estimatedCharges: charges <= 0 && budget > 0,
           periods: Math.max(0, Math.min(D.history.length, 12) - 1), typesDifferents,
           defaultSettings: D.defaultSettings,
+          defaultGoal: !mainObjective && D.defaultGoal,
           avgEpargne: avg, liquidite: liquide, moisReserve: moisReserve, cibleCoussin: cible
         };
         D.scoreBreakdown = breakdown;
@@ -10185,7 +10262,7 @@
           suggestedMin: axisMin,
           suggestedMax: axisMax,
           maxTicksLimit: 7,
-          color: '#96969d',
+          color: chartInk,
           font: { size: 9 },
           callback: compactMoney
         };
@@ -10202,10 +10279,10 @@
         const yOpts = yAxisOpts(totals);
         charts['evoChart'] = new Chart(ctx, {
           type: 'line',
-          data: { labels: h.map(x => x.m), datasets: [{ data: totals, borderColor: '#C8A84B', backgroundColor: 'rgba(200,168,75,0.08)', fill: true, tension: 0.4, borderWidth: 2, pointRadius: 2, pointHoverRadius: 5, pointBackgroundColor: '#C8A84B' }] },
+          data: { labels: h.map(x => x.m), datasets: [{ data: totals, borderColor: chartAccent, backgroundColor: 'rgba(200,168,75,0.08)', fill: true, tension: 0.4, borderWidth: 2, pointRadius: 2, pointHoverRadius: 5, pointBackgroundColor: '#C8A84B' }] },
           options: {
             responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
-            plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1C1C1C', borderColor: '#C8A84B', borderWidth: 1, callbacks: { label: c => ' ' + fmt(c.raw) } } },
+            plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1C1C1C', borderColor: chartAccent, borderWidth: 1, callbacks: { label: c => ' ' + fmt(c.raw) } } },
             scales: { x: { ticks: monthAxisTicks(9), grid: { color: 'rgba(255,255,255,0.03)' } }, y: { ticks: yOpts, grid: { color: 'rgba(255,255,255,0.03)' }, beginAtZero: false, suggestedMin: yOpts.suggestedMin, suggestedMax: yOpts.suggestedMax } }
           }
         });
@@ -10242,7 +10319,8 @@
         const main = D.objectives.find(o => o.isMain && o.target > 0);
         const goal = main?.target ?? D.settings.goal;
         const reached = main?.current ?? total;
-        document.getElementById('ringTitle').textContent = main ? 'Objectif · ' + main.name : 'Objectif patrimoine';
+        document.getElementById('ringTitle').textContent = main ? 'Objectif · ' + main.name
+          : D.defaultGoal ? 'Objectif par défaut' : 'Objectif patrimoine';
         const edit = document.getElementById('ringEdit');
         edit.setAttribute('aria-label', main ? 'Modifier l’objectif principal' : 'Modifier l’objectif global');
         edit.onclick = () => main ? editObjectif(D.objectives.indexOf(main)) : openModal('editGoal');
@@ -10351,7 +10429,7 @@
         document.getElementById('ind-best-date').textContent = I.bestDate;
         document.getElementById('ind-worst').textContent   = fmtDelta(I.worstVal);
         document.getElementById('ind-worst-date').textContent = I.worstDate;
-        document.getElementById('ind-avg').textContent     = fmt(I.avgEpargne);
+        document.getElementById('ind-avg').textContent     = D.history.length < 2 ? '—' : fmt(I.avgEpargne);
 
         // Taux d'épargne : épargne moyenne / revenu mensuel net
         const rate = D.settings.revenu > 0
@@ -10390,12 +10468,12 @@
       function renderHealth() {
         const revenu = D.settings.revenu;
         const budget = D.settings.budget;
-        const remaining = revenu - budget;
+        const remaining = Number.isFinite(revenu) && Number.isFinite(budget) ? fmt(revenu - budget) : '—';
         document.getElementById('healthWidget').innerHTML = `
-    <div class="hw-title">BUDGET MENSUEL</div>
-    <div class="budget-row"><span style="color:var(--text2)">Revenus</span><span style="color:var(--green);font-weight:600">${fmt(revenu)}</span></div>
-    <div class="budget-row"><span style="color:var(--text2)">Budget dépenses</span><span style="color:var(--red);font-weight:600">-${fmt(budget)}</span></div>
-    <div class="budget-row" style="border-bottom:none"><span style="color:var(--text2)">Reste pour épargne</span><span style="color:var(--gold);font-weight:700">${fmt(remaining)}</span></div>`;
+    <div class="hw-title">BUDGET MENSUEL${D.defaultSettings ? ' · PAR DÉFAUT' : ''}</div>
+    <div class="budget-row"><span style="color:var(--text2)">Revenus</span><span style="color:var(--green);font-weight:600">${Number.isFinite(revenu) ? fmt(revenu) : '—'}</span></div>
+    <div class="budget-row"><span style="color:var(--text2)">Budget dépenses</span><span style="color:var(--red);font-weight:600">${Number.isFinite(budget) ? '−' + fmt(budget) : '—'}</span></div>
+    <div class="budget-row" style="border-bottom:none"><span style="color:var(--text2)">Reste pour épargne</span><span style="color:var(--gold);font-weight:700">${remaining}</span></div>`;
       }
 
       const accountColors = new Map([
@@ -10545,6 +10623,7 @@
         if (error) { showToast('Erreur : ' + error.message, 'error'); return }
 
         D.settings.goal = goal;
+        D.defaultGoal = false;
         document.getElementById('settingGoal').value = D.settings.goal;
         closeModal('editGoal'); renderOverview(); showToast('Objectif mis à jour');
       }
@@ -11298,7 +11377,7 @@
           data: { labels: h.map(x => x.m), datasets },
           options: {
             responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
-            plugins: { legend: { labels: { color: '#B0B0B0', font: { size: 10 }, boxWidth: 12 } }, tooltip: { backgroundColor: '#1C1C1C', borderColor: '#C8A84B', borderWidth: 1, callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmt(c.raw) } } },
+            plugins: { legend: { labels: { color: chartSecondary, font: { size: 10 }, boxWidth: 12 } }, tooltip: { backgroundColor: '#1C1C1C', borderColor: chartAccent, borderWidth: 1, callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmt(c.raw) } } },
             scales: { x: { ticks: monthAxisTicks(9), grid: { color: 'rgba(255,255,255,0.03)' } }, y: { beginAtZero: false, suggestedMin: yOpts.suggestedMin, suggestedMax: yOpts.suggestedMax, ticks: yOpts, grid: { color: 'rgba(255,255,255,0.03)' } } }
           }
         });
@@ -11329,7 +11408,7 @@
               stack: 's'
             }))
           },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#B0B0B0', font: { size: 9 }, boxWidth: 10 } } }, scales: { x: { stacked: true, ticks: monthAxisTicks(8), grid: { display: false } }, y: { stacked: true, beginAtZero: false, suggestedMin: yStack.suggestedMin, suggestedMax: yStack.suggestedMax, ticks: yStack, grid: { color: 'rgba(255,255,255,0.03)' } } } }
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: chartSecondary, font: { size: 9 }, boxWidth: 10 } } }, scales: { x: { stacked: true, ticks: monthAxisTicks(8), grid: { display: false } }, y: { stacked: true, beginAtZero: false, suggestedMin: yStack.suggestedMin, suggestedMax: yStack.suggestedMax, ticks: yStack, grid: { color: 'rgba(255,255,255,0.03)' } } } }
         });
 
         const total = getTotal();
@@ -11699,8 +11778,8 @@
         const avg = computeIndicatorsFromHistory().avgEpargne;
 
         document.getElementById('analyseStats').innerHTML = [
-          { val: fmt(avg), lbl: 'Épargne moyenne/mois' },
-          { val: D.settings.revenu > 0 ? Math.round(avg / D.settings.revenu * 100) + '%' : '—', lbl: 'Taux d\'épargne moyen' },
+          { val: h.length >= 2 ? fmt(avg) : '—', lbl: 'Épargne moyenne · hausses seules' },
+          { val: h.length >= 2 && D.settings.revenu > 0 ? Math.round(avg / D.settings.revenu * 100) + '%' : '—', lbl: 'Taux d\'épargne moyen' },
           { val: fmtDelta(latestDelta()), lbl: 'Variation ce mois' },
         ].map(s => `<div class="stat-card"><div class="s-val">${s.val}</div><div class="s-lbl">${s.lbl}</div></div>`).join('');
 
@@ -11708,7 +11787,7 @@
         charts['distChart'] = new Chart(document.getElementById('distChart'), {
           type: 'bar',
           data: { labels: h.slice(1).map(x => x.m), datasets: [{ data: growthData.slice(1), backgroundColor: growthData.slice(1).map(v => v >= 0 ? 'rgba(200,168,75,0.7)' : 'rgba(244,67,54,0.7)'), borderRadius: 3 }] },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1C1C1C', borderColor: '#2A2A2A', borderWidth: 1, callbacks: { label: c => ' ' + fmtDelta(c.raw) } } }, scales: { x: { ticks: monthAxisTicks(8), grid: { display: false } }, y: { ticks: { color: '#96969d' }, grid: { color: 'rgba(255,255,255,0.03)' } } } }
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1C1C1C', borderColor: '#2A2A2A', borderWidth: 1, callbacks: { label: c => ' ' + fmtDelta(c.raw) } } }, scales: { x: { ticks: monthAxisTicks(8), grid: { display: false } }, y: { ticks: { color: chartInk }, grid: { color: 'rgba(255,255,255,0.03)' } } } }
         });
 
         dc('catChart');
@@ -11729,7 +11808,7 @@
         charts['catChart'] = new Chart(document.getElementById('catChart'), {
           type: 'pie',
           data: { labels: catLabels, datasets: [{ data: catValues, backgroundColor: catColors, borderColor: '#111', borderWidth: 2 }] },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#B0B0B0', font: { size: 10 }, boxWidth: 10 } }, tooltip: { backgroundColor: '#1C1C1C', borderColor: '#2A2A2A', borderWidth: 1, callbacks: { label: c => ' ' + c.label + ': ' + fmt(c.raw) } } } }
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: chartSecondary, font: { size: 10 }, boxWidth: 10 } }, tooltip: { backgroundColor: '#1C1C1C', borderColor: '#2A2A2A', borderWidth: 1, callbacks: { label: c => ' ' + c.label + ': ' + fmt(c.raw) } } } }
         });
 
         document.getElementById('analyseTable').innerHTML = h.map((x, i) => {
@@ -14042,7 +14121,7 @@
           type: 'line',
           data: {
             labels: allLabels, datasets: [
-              { label: 'Historique', data: [...histData, ...Array(projLabels.length).fill(null)], borderColor: '#C8A84B', borderWidth: 2.5, tension: 0.4, pointRadius: 2, pointHoverRadius: 5, pointBackgroundColor: '#C8A84B' },
+              { label: 'Historique', data: [...histData, ...Array(projLabels.length).fill(null)], borderColor: chartAccent, borderWidth: 2.5, tension: 0.4, pointRadius: 2, pointHoverRadius: 5, pointBackgroundColor: '#C8A84B' },
               { label: 'Réaliste', data: [...bridge, ...dataReal], borderColor: '#4CAF50', borderDash: [8, 4], borderWidth: 2, tension: 0.3, pointRadius: 0, pointHoverRadius: 5, fill: false },
               { label: 'Optimiste', data: [...bridge, ...dataOpt], borderColor: '#2196F3', borderDash: [8, 4], borderWidth: 1.5, tension: 0.3, pointRadius: 0, pointHoverRadius: 5, fill: false },
               { label: 'Prudente', data: [...bridge, ...dataPru], borderColor: '#F44336', borderDash: [8, 4], borderWidth: 1.5, tension: 0.3, pointRadius: 0, pointHoverRadius: 5, fill: false },
@@ -14051,15 +14130,15 @@
           options: {
             responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
             plugins: {
-              legend: { labels: { color: '#B0B0B0', font: { size: 10 }, boxWidth: 20 } },
+              legend: { labels: { color: chartSecondary, font: { size: 10 }, boxWidth: 20 } },
               tooltip: {
-                backgroundColor: '#1C1C1C', borderColor: '#C8A84B', borderWidth: 1,
+                backgroundColor: '#1C1C1C', borderColor: chartAccent, borderWidth: 1,
                 callbacks: { label: c => c.raw === null ? '' : ' ' + c.dataset.label + ': ' + fmt(c.raw) }
               }
             },
             scales: {
               x: { ticks: monthAxisTicks(9, 5), grid: { color: 'rgba(255,255,255,0.03)' } },
-              y: { ticks: { color: '#96969d', font: { size: 9 }, callback: compactMoney }, grid: { color: 'rgba(255,255,255,0.03)' } }
+              y: { ticks: { color: chartInk, font: { size: 9 }, callback: compactMoney }, grid: { color: 'rgba(255,255,255,0.03)' } }
             }
           }
         };
@@ -14112,7 +14191,7 @@
         if (g > 0) {
           objs.unshift({
             id: '__global__',
-            name: 'Objectif global (patrimoine)',
+            name: D.defaultGoal ? 'Objectif global (par défaut)' : 'Objectif global (patrimoine)',
             target: g,
             current: getTotal(),
             date: null,
@@ -14266,19 +14345,19 @@
           data: {
             labels: labels,
             datasets: [
-              { label: 'Projection', data: data, borderColor: '#C8A84B', backgroundColor: 'rgba(200,168,75,0.15)', fill: true, tension: 0.3, pointRadius: 2, pointBackgroundColor: '#C8A84B' },
+              { label: 'Projection', data: data, borderColor: chartAccent, backgroundColor: 'rgba(200,168,75,0.15)', fill: true, tension: 0.3, pointRadius: 2, pointBackgroundColor: '#C8A84B' },
               { label: 'Objectif', data: Array(labels.length).fill(obj.target), borderColor: '#4CAF50', borderDash: [8, 4], borderWidth: 1.5, pointRadius: 0, fill: false }
             ]
           },
           options: {
             responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
             plugins: {
-              legend: { labels: { color: '#B0B0B0', font: { size: 10 }, boxWidth: 20 } },
+              legend: { labels: { color: chartSecondary, font: { size: 10 }, boxWidth: 20 } },
               tooltip: { backgroundColor: '#1C1C1C', borderColor: '#2A2A2A', borderWidth: 1, callbacks: { label: c => ' ' + c.dataset.label + ' : ' + fmt(c.raw) } }
             },
             scales: {
-              x: { ticks: { color: '#96969d', font: { size: 9 } }, grid: { color: 'rgba(255,255,255,0.03)' } },
-              y: { ticks: { color: '#96969d', font: { size: 9 }, callback: compactMoney }, grid: { color: 'rgba(255,255,255,0.03)' } }
+              x: { ticks: { color: chartInk, font: { size: 9 } }, grid: { color: 'rgba(255,255,255,0.03)' } },
+              y: { ticks: { color: chartInk, font: { size: 9 }, callback: compactMoney }, grid: { color: 'rgba(255,255,255,0.03)' } }
             }
           }
         });
@@ -14322,31 +14401,29 @@
         const budget = document.getElementById('settingBudget').valueAsNumber;
         const currency = document.getElementById('settingCurrency').value;
         if (!(revenu >= 0 && budget >= 0 && goal > 0)) {
+          settingsUI.set('settings','error','Vérifiez les montants dans Finances. Objectif supérieur à zéro requis.');
           return showToast('Renseignez le revenu, le budget et un objectif supérieur à zéro.', 'error');
         }
         const generation = sessionGeneration;
         const values = {revenu, goal, budget, currency};
-        const saveButton = document.getElementById('saveSettings');
-        saveButton.setAttribute('aria-busy', 'true');
+        if (settingsUI.isSaving('settings', values)) return pendingSettings;
+        const finish = settingsUI.begin('settings', values);
         pendingSettings = pendingSettings.then(async () => {
           if (generation !== sessionGeneration) return;
           if (Object.keys(values).some(key => D.settings[key] !== values[key])) {
-            const { error } = await supabaseClient.from('settings').update(values).eq('user_id', currentUserId);
+            const { error } = await supabaseClient.from('settings').update(values).eq('user_id', currentUserId).select('user_id').single();
             if (generation !== sessionGeneration) return;
             if (error) throw error;
             Object.assign(D.settings, values);
+            D.defaultGoal = false;
             D.defaultSettings = false;
             renderOverview();
           }
-          if (!automatic) showToast('Paramètres sauvegardés');
+          if (finish('saved') && !automatic) showToast('Paramètres sauvegardés');
         }).catch(error => {
-          if (generation === sessionGeneration) showToast('Paramètres non enregistrés. ' + error.message, 'error');
+          if (generation === sessionGeneration && finish('error')) showToast('Paramètres non enregistrés. ' + error.message, 'error');
         });
-        const saving = pendingSettings;
-        saving.then(() => {
-          if (saving === pendingSettings) saveButton.removeAttribute('aria-busy');
-        });
-        return saving;
+        return pendingSettings;
       }
 
       // ── Interrupteur « Interface iPhone » (classique / nouveau) ──────────
@@ -14355,6 +14432,11 @@
         catch (e) { return 'classic'; }
       }
       function changeIphoneUiMode(mode) {
+        if (settingsUI.hasDraft('profile') || settingsUI.hasDraft('settings')) {
+          document.getElementById('iphoneUiMode').value = getIphoneUiMode();
+          showToast('Enregistrez vos modifications avant de changer d’interface.', 'error');
+          return;
+        }
         const value = (mode === 'v2') ? 'v2' : 'classic';
         try { localStorage.setItem('patrimoine_iphone_ui', value); }
         catch (e) { showToast("Impossible d'enregistrer le choix sur cet appareil", 'error'); return; }
@@ -14370,10 +14452,12 @@
         const g = document.getElementById('settingGoal');
         const b = document.getElementById('settingBudget');
         const c = document.getElementById('settingCurrency');
-        if (r) r.value = D.settings.revenu;
-        if (g) g.value = D.settings.goal ?? '';
-        if (b) b.value = D.settings.budget;
-        if (c) c.value = getCurrency().code;
+        if (!settingsUI.hasDraft('settings')) {
+          r.value = Number.isFinite(D.settings.revenu) ? D.settings.revenu : '';
+          g.value = D.settings.goal ?? '';
+          b.value = Number.isFinite(D.settings.budget) ? D.settings.budget : '';
+          c.value = getCurrency().code;
+        }
 
         // ── Date de début du suivi (dérivée de la 1re entrée d'historique)
         const sd = document.getElementById('settingStartDate');
@@ -14387,6 +14471,7 @@
         }
 
         // ── Profil ──────────────────────────────────────────────────
+        if (settingsUI.hasDraft('profile')) return;
         const p = D.profile || {};
         const prenom    = document.getElementById('profilePrenom');
         const situation = document.getElementById('profileSituation');
@@ -14405,6 +14490,10 @@
         if (!requireLogin()) return;
         const prenom    = document.getElementById('profilePrenom')?.value.trim()  || '';
         const situation = document.getElementById('profileSituation')?.value      || 'salarie';
+        if (document.querySelector('#prefs-profil input:invalid')) {
+          settingsUI.set('profile','error','Vérifiez l’âge (15 à 99 ans) et les charges (montant positif ou nul).');
+          return;
+        }
         const ageVal    = document.getElementById('profileAge')?.value;
         const age       = ageVal && !isNaN(parseInt(ageVal)) ? parseInt(ageVal) : null;
         const chargesV  = document.getElementById('profileCharges')?.value;
@@ -14413,16 +14502,18 @@
 
         const generation = sessionGeneration;
         const profile = { prenom, situation, age, charges, horizon };
+        if (settingsUI.isSaving('profile', profile)) return pendingProfile;
+        const finish = settingsUI.begin('profile', profile);
         pendingProfile = pendingProfile.then(async () => {
           if (generation !== sessionGeneration) return;
-          const { error } = await supabaseClient.from('profiles').update(profile).eq('id', currentUserId);
+          const { error } = await supabaseClient.from('profiles').update(profile).eq('id', currentUserId).select('id').single();
           if (generation !== sessionGeneration) return;
           if (error) throw error;
           D.profile = profile;
           calcScore();
-          showToast('Profil mis à jour');
+          finish('saved');
         }).catch(error => {
-          if (generation === sessionGeneration) showToast('Erreur profil : ' + error.message, 'error');
+          if (generation === sessionGeneration && finish('error')) showToast('Erreur profil : ' + error.message, 'error');
         });
         return pendingProfile;
       }
@@ -14448,7 +14539,10 @@
         if (btn) { btn.disabled = true; btn.textContent = 'Réinitialiser'; }
         if (hint) hint.innerHTML = '&nbsp;';
         document.body.style.overflow = 'hidden';
+        overlay.opener = document.activeElement;
         overlay.classList.add('show');
+        overlay.querySelector('.modal').scrollTop = 0;
+        overlay.querySelector('.modal-title, h2')?.focus({preventScroll:true});
 
         const btnCancel = document.getElementById('resetDataCancel');
         if (btnCancel && !btnCancel.dataset.bound) {
@@ -14469,13 +14563,14 @@
           btn.dataset.bound = '1';
           btn.addEventListener('click', confirmResetData);
         }
-        setTimeout(() => { if (input) input.focus(); }, 60);
+        setTimeout(() => { if (overlay.classList.contains('show') && input) input.focus(); }, 60);
       }
 
       function closeResetDataModal() {
         const overlay = document.getElementById('modal-resetData');
         if (!overlay) return;
         overlay.classList.remove('show');
+        overlay.opener?.focus({preventScroll:true});
         document.body.style.overflow = '';
       }
 
@@ -14536,6 +14631,9 @@
           D.settings = { revenu: 2200, goal: 20000, budget: 1800, currency: D.settings.currency, dateFormat: D.settings.dateFormat };
           D.indicators = { bestVal: 0, bestDate: '-', worstVal: 0, worstDate: '-', avgEpargne: 0 };
           closeResetDataModal();
+          D.defaultSettings = true;
+          D.defaultGoal = true;
+          settingsUI.clear('settings');
           renderAll();
           if (btn) { btn.textContent = 'Réinitialiser'; btn.disabled = true; }
           if (btnCancel) btnCancel.disabled = false;
@@ -14698,12 +14796,13 @@
         const userId = currentUserId;
         const enabled = btn.classList.contains('off');
         const master = field === 'push_enabled';
+        const finish = settingsUI.begin('notifications');
         btn.disabled = true;
         try {
           let mode;
           if (master && enabled) {
             mode = await subscribeToPush(userId);
-            if (!mode) return;
+            if (!mode) return finish('error','Autorisation non obtenue. Vérifiez le navigateur.');
           }
           if (userId !== currentUserId) return;
           const { error } = await supabaseClient.from('notification_prefs')
@@ -14715,7 +14814,9 @@
             if (!enabled) await unsubscribeFromPush(userId);
             showToast(enabled ? 'Notifications activées' : 'Notifications désactivées');
           } else setToggle(btn, enabled);
+          finish('saved');
         } catch (error) {
+          finish('error','Échec de la modification. Vérifiez les autorisations et réessayez.');
           if (userId === currentUserId) showToast('Erreur de notification. ' + error.message, 'error');
         } finally {
           btn.disabled = master && (!('Notification' in window) || Notification.permission === 'denied');
@@ -14956,7 +15057,10 @@
         }
         // Bloque le scroll du body pendant l'affichage
         document.body.style.overflow = 'hidden';
+        overlay.opener = document.activeElement;
         overlay.classList.add('show');
+        overlay.querySelector('.modal').scrollTop = 0;
+        overlay.querySelector('.modal-title, h2')?.focus({preventScroll:true});
         // Bind des boutons (avec dataset.bound pour éviter les doublons)
         const btnCancel = document.getElementById('deleteAccountCancel');
         if (btnCancel && !btnCancel.dataset.bound) {
@@ -14982,13 +15086,14 @@
         }
         // Focus sur l'input après un court délai (sinon le focus
         // ne "prend" pas car la modal n'est pas encore peinte)
-        setTimeout(() => { if (input) input.focus(); }, 60);
+        setTimeout(() => { if (overlay.classList.contains('show') && input) input.focus(); }, 60);
       }
 
       function closeDeleteAccountModal() {
         const overlay = document.getElementById('modal-deleteAccount');
         if (!overlay) return;
         overlay.classList.remove('show');
+        overlay.opener?.focus({preventScroll:true});
         // Restaure le scroll comme les autres modals
         if (typeof isMobileView === 'function' && isMobileView()) {
           const sb = document.getElementById('sidebar');

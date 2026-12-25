@@ -1,21 +1,27 @@
 /* Desktop authentication is a page, including before session restoration. */
 @media (min-width: 1025px) {
+  /* L’accroche partage l’espace libre sous la marque. */
+  .auth-side .auth-copy { margin-block: auto; padding-block: 24px }
+  .auth-side .auth-copy h2 { font-size: clamp(2.4rem,4.4vw,4.2rem) }
+  @media (max-height:740px) {
+    .auth-side .auth-copy h2 { font-size:clamp(38px,3.7vw,52px) }
+  }
   html.auth-pending .app > :not(#authModal),
   html.desktop-auth-transition .app > :not(#authModal),
   html.desktop-auth-locked .app > :not(#authModal) { visibility: hidden; }
   html.auth-pending #authModal,
   html.desktop-auth-transition #authModal,
-  html.desktop-auth-locked #authModal { display: flex; background: #080808; }
+  html.desktop-auth-locked #authModal { display: flex; background: var(--canvas); }
   html.auth-pending #closeAuth,
   html.desktop-auth-transition #closeAuth,
   html.desktop-auth-locked #closeAuth { display: none; }
   html.auth-pending, html.desktop-auth-locked { overflow: hidden; }
   html.auth-pending .auth-backdrop,
   html.desktop-auth-transition .auth-backdrop,
-  html.desktop-auth-locked .auth-backdrop { background: #080808; backdrop-filter: none; }
+  html.desktop-auth-locked .auth-backdrop { background: var(--canvas); backdrop-filter: none; }
 }
 .desktop-welcome {
-  position: fixed; inset: 0; z-index: 20000; background: #080808;
+  position: fixed; inset: 0; z-index: 20000; background: var(--canvas);
   display: grid; place-items: center; overflow: hidden; color: #C8A84B;
 }
 .desktop-welcome[hidden] { display: none; }

@@ -1,12 +1,14 @@
 // Le document reste le seul défilement vertical du contenu principal.
-function resetWorkspaceScroll() {
-  if (!isMobileView()) window.scrollTo({ top: 0, behavior: 'instant' });
-}
-
-(() => {
+const resetWorkspaceScroll = (() => {
   const root = document.documentElement;
   const app = document.querySelector('.app');
   const header = document.querySelector('.header');
+  header.querySelector('.header-logo').addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+    event.preventDefault();
+    if (active() && document.getElementById('page-overview').classList.contains('active')) resetWorkspaceScroll();
+    else showPage('overview');
+  });
   const session = document.getElementById('authStatusBar');
   const sidebar = document.getElementById('sidebar');
   const score = document.getElementById('scoreMini');
@@ -25,11 +27,9 @@ function resetWorkspaceScroll() {
   }
   function measure() {
     sessionHeight = active() ? session.getBoundingClientRect().height : 0;
-    root.style.setProperty('--header-height', header.getBoundingClientRect().height + 'px');
     updateSidebar();
   }
   const sizes = new ResizeObserver(measure);
-  sizes.observe(header);
   sizes.observe(session);
   desktop.addEventListener('change', measure);
   window.addEventListener('scroll', updateSidebar, {passive:true});
@@ -38,9 +38,15 @@ function resetWorkspaceScroll() {
   // Le premier cran peut dépasser la hauteur du bandeau. Ne borner que ce
   // franchissement, sans intercepter les gestes de zoom ni les listes internes.
   function atSession(event) {
-    return active() && event.cancelable && !event.defaultPrevented &&
+    return active() && document.documentElement.scrollHeight > innerHeight && event.cancelable && !event.defaultPrevented &&
       !event.ctrlKey && !event.metaKey && !event.altKey && scrollY < sessionHeight - .5 &&
       !document.querySelector('.modal-overlay.show, #authModal.show');
+  }
+  function hideSession(event) {
+    event.preventDefault();
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({top:sessionHeight, behavior:reduced ? 'instant' : 'smooth'});
+    if (reduced) updateSidebar();
   }
   function firstStep(event) {
     if (event.deltaY <= Math.abs(event.deltaX) || !atSession(event)) return;
@@ -50,8 +56,7 @@ function resetWorkspaceScroll() {
     }
     const step = event.deltaMode === 0 ? event.deltaY : Infinity;
     if (step + scrollY <= sessionHeight) return;
-    event.preventDefault();
-    window.scrollTo({ top: sessionHeight, behavior: 'instant' });
+    hideSession(event);
   }
 
   score.addEventListener('keydown', event => {
@@ -62,7 +67,14 @@ function resetWorkspaceScroll() {
   document.addEventListener('keydown', event => {
     if (!['PageDown',' ','ArrowDown'].includes(event.key) || event.shiftKey || !atSession(event)) return;
     if (event.target.closest('input, textarea, select, button, [role=button], [contenteditable], .sidebar')) return;
-    event.preventDefault();
-    window.scrollTo({top: sessionHeight, behavior: 'instant'});
+    hideSession(event);
   });
+
+  // Pendant une navigation, WebKit peut différer l’événement scroll jusqu’à
+  // la prochaine image. Synchroniser la colonne dès le retour en haut.
+  return function resetScroll() {
+    if (!active()) return;
+    window.scrollTo({top:0, behavior:'instant'});
+    measure();
+  };
 })();

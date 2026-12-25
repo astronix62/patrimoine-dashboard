@@ -224,6 +224,7 @@ async function checkIphone(browser, engine) {
   await page.locator('#modal-editAccount').waitFor({state:'hidden'});
   await page.evaluate(()=>D.accounts.reverse());
   await go(page,'parametres');
+  await page.selectOption('#settingsCategory','notifications');
   assert.equal(await css(page,'#notifPermRow','flexDirection').catch(()=>''),'row');
   assert.equal(await css(page,'#togglePushEnabled','width'),'50px');
   assert.equal(await css(page,'#togglePushEnabled','height'),'28px');

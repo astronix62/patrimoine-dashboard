@@ -1,0 +1,58 @@
+/* Signature. Les autres thèmes pourront redéfinir les rôles sous :root[data-theme].
+   Les couleurs d’état et de données sont indépendantes de la couleur d’action. */
+:root {
+  color-scheme: dark;
+  --canvas: #080808;
+  --panel-base: #111;
+  --panel-raised: #161616;
+  --panel-inset: #0a0a0a;
+  --panel-active: #1c1c1c;
+  --accent: #c8a84b;
+  --accent-light: #e8c96a;
+  --ink: #fff;
+  --ink-secondary: #b0b0b0;
+  --ink-muted: #a09f9b;
+  --ink-on-accent: #080808;
+  --line: #2a2a2a;
+  --line-subtle: rgba(255,255,255,.07);
+  --line-accent: color-mix(in srgb,var(--accent) 35%,transparent);
+  --line-warm: color-mix(in srgb,var(--accent) 16%,transparent);
+  --highlight: color-mix(in srgb,var(--accent) 6%,transparent);
+  --focus-ring: color-mix(in srgb,var(--accent) 20%,transparent);
+  --action-fill: linear-gradient(180deg,var(--accent-light),var(--accent));
+  --surface: linear-gradient(180deg,color-mix(in srgb,var(--panel-base) 96%,transparent),color-mix(in srgb,var(--panel-inset) 98%,transparent));
+  --warm-light: linear-gradient(180deg,color-mix(in srgb,var(--accent) 4%,transparent),transparent 26%),linear-gradient(135deg,rgba(255,255,255,.02),transparent 45%);
+  --shadow-card: inset 0 1px rgba(255,255,255,.04),0 6px 20px rgba(0,0,0,.12);
+  --shadow-dialog: 0 18px 60px rgba(0,0,0,.55);
+  --gain: #6acba1;
+  --loss: #fc827d;
+  --info: #70aff2;
+  --warning: #ff9800;
+  --space: clamp(12px,min(1vw,1.8dvh),20px);
+  --radius: 16px;
+  --control-radius: 10px;
+  --quick: 150ms;
+  --transition: 230ms;
+  --entrance: 320ms;
+  --ease: cubic-bezier(.22,1,.36,1);
+  --display-font: 'Cormorant Garamond',Georgia,serif;
+
+  /* Noms déjà utilisés par les pages et les widgets générés. */
+  --gold: var(--accent);
+  --gold-light: var(--accent-light);
+  --bg: var(--canvas);
+  --bg2: var(--panel-base);
+  --bg3: var(--panel-raised);
+  --bg4: var(--panel-active);
+  --border: var(--line);
+  --border-gold: var(--line-accent);
+  --edge: var(--line);
+  --text: var(--ink);
+  --text2: var(--ink-secondary);
+  --text3: var(--ink-muted);
+  --muted: var(--ink-secondary);
+  --green: var(--gain);
+  --red: var(--loss);
+  --blue: var(--info);
+  --amber: var(--warning);
+}

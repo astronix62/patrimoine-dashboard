@@ -134,6 +134,7 @@ async function desktop(browser) {
   });
   assert.match(await p.textContent('#userEmailLabel'),/Visiteur/);
   assert.equal(await p.evaluate(()=>D.scoreBreakdown),null);
+  assert.equal(await p.textContent('#ringTitle'),'Objectif par défaut');
   await p.click('#scoreMini');
   await p.waitForSelector('.diagnostic-empty');
   assert(!/Sécurité|Alice|<img/.test(await p.textContent('#diagnostic')));
@@ -146,6 +147,7 @@ async function desktop(browser) {
   await go(p,'parametres');
   await p.fill('#profilePrenom','Lou');
   await p.keyboard.press('Tab');
+  await p.click('#tab-finances');
   await p.fill('#settingRevenu','2350');
   await p.click('#saveSettings');
   await p.evaluate(()=>Promise.all([pendingProfile,pendingSettings]));

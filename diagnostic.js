@@ -25,15 +25,18 @@ function renderHealthDashboard() {
     `${uiIcon(delta > 0 ? 'trending-up' : 'trending-down')} ${delta > 0 ? '+' : ''}${number(delta)} pt`;
   const rows = [
     {key:'goal', title:'Objectif', icon:'target', color:'#e6c27b', score:b.pctGoal,
+      estimated:b.defaultGoal,
       missing:!b.goal && 'Objectif non défini',
       detail:`${b.goalName} · ${fmt(b.reached)} sur ${fmt(b.goal)}. Il reste ${fmt(Math.max(0,b.goal-b.reached))} à atteindre.`,
       advice:`Il reste ${fmt(Math.max(0,b.goal-b.reached))} pour « ${b.goalName} », soit environ ${fmt(Math.ceil((b.goal-b.reached)/12))} par mois sur un an.`},
     {key:'epargne', title:'Taux d’épargne', icon:'piggy-bank', color:'#7cd7bc', score:b.pctEpargne,
+      estimated:b.defaultSettings || !b.periods,
       missing:!(b.revenu > 0) && 'Revenu non défini ou nul',
       detail:b.periods ? `${fmt(b.avgEpargne)} d’épargne moyenne pour ${fmt(b.revenu)} de revenu (${number(b.avgEpargne/b.revenu*100)} %). Le maximum est atteint à 50 %.` :
-        'Moins de deux relevés. Le calcul retient provisoirement une épargne de zéro.',
+        'Épargne inconnue. Le calcul utilise provisoirement zéro tant que deux relevés ne sont pas disponibles.',
       advice:b.avgEpargne < b.revenu*.2 ? `${fmt(Math.ceil(.2*b.revenu-b.avgEpargne))} d’épargne supplémentaire par mois porterait le taux à 20 %.` : 'Le score maximal correspond à une épargne de 50 % du revenu.'},
     {key:'coussin', title:'Réserve de sécurité', icon:'shield-check', color:'#8cbcee', score:b.pctCoussin,
+      estimated:b.estimatedCharges,
       missing:!b.charges && 'Charges et budget non définis',
       detail:`${fmt(b.liquidite)} de liquidités pour ${fmt(b.charges)} de charges mensuelles. Couverture de ${number(Math.max(0,b.moisReserve))} mois sur ${b.cibleCoussin} visés.`,
       advice:`Il manque ${fmt(Math.max(0,b.cibleCoussin*b.charges-b.liquidite))} de liquidités pour couvrir ${b.cibleCoussin} mois de charges.`},
@@ -49,19 +52,22 @@ function renderHealthDashboard() {
     return {...r, weight, points:r.score*weight, gap:(100-r.score)*weight};
   });
   const missing = rows.filter(r => r.missing);
-  const measured = rows.filter(r => !r.missing && (r.key !== 'epargne' || b.periods));
+  const measured = rows.filter(r => !r.missing &&
+    (r.key !== 'epargne' || (b.periods && !b.defaultSettings)) &&
+    (r.key !== 'coussin' || !b.estimatedCharges) &&
+    (r.key !== 'goal' || !b.defaultGoal));
   const strength = measured.filter(r => r.score > 50).sort((a,b) => b.points-a.points)[0];
   const priority = measured.filter(r => r.gap > .01).sort((a,b) => b.gap-a.gap)[0];
   const total = rows.reduce((sum,r) => sum+r.points,0);
   const ticks = Array.from({length:100}, (_,i) =>
-    `<line transform="rotate(${-144+(i+.5)*2.88})" y1="-104" y2="${i%5 ? -93 : -86}" stroke="${i < b.score ? '#efd08d' : '#494640'}"/>`).join('');
+    `<line transform="rotate(${-144+(i+.5)*2.88})" y1="-104" y2="${i%5 ? -93 : -86}" stroke="${i < b.score ? 'var(--gold-light)' : 'var(--border)'}"/>`).join('');
   panel.innerHTML = `
     <section class="diagnostic-score">
-      <h3>Score global</h3>
+      <h3>Score global</h3><span class="sr-only">${b.score} sur 100</span>
       <svg viewBox="-116 -113 232 210" aria-hidden="true">
         <g stroke-width="2.4" stroke-linecap="round">${ticks}</g>
-        <circle r="78" fill="none" stroke="#eacb8229"/>
-        <circle r="78" fill="none" stroke="#eacb82" stroke-width="2" pathLength="100"
+        <circle r="78" fill="none" stroke="var(--line-warm)"/>
+        <circle r="78" fill="none" stroke="var(--gold)" stroke-width="2" pathLength="100"
           transform="rotate(126)" stroke-dasharray="${b.score*.8} 100"/>
         <text y="6" class="dial-value">${b.score}</text><text y="31">SUR 100</text>
         <text x="-58" y="95">0</text><text x="58" y="95">100</text>
@@ -76,9 +82,10 @@ function renderHealthDashboard() {
         `<span style="flex:${r.weight};--accent:${r.color}"><i style="width:${r.score}%"></i></span>`).join('')}</div>
       <div class="factor factor-head"><span>Dimension</span><span>Note</span><span>Poids</span><span>Points</span></div>
       ${rows.map(r => `<button type="button" class="factor" data-factor="${r.key}" aria-pressed="false"
+        aria-label="${r.title}, note ${number(r.score)} sur 100${r.missing ? ' par défaut' : r.estimated ? ' estimée' : ''}, poids ${number(r.weight*100)} %, contribution ${number(r.points)} points"
         aria-controls="factorDetail" style="--accent:${r.color}">
-        <span>${uiIcon(r.icon)}<span>${r.title}${r.missing ? '<small>Par défaut</small>' : ''}</span></span>
-        <span>${number(r.score)}<small>/100</small></span><span>${number(r.weight*100)} %</span>
+        <span>${uiIcon(r.icon)}<span>${r.title}${r.missing ? '<small>Par défaut</small>' : r.estimated ? '<small>Estimation</small>' : ''}</span></span>
+        <span class="factor-grade"><i aria-hidden="true" style="--pct:${r.score}%"></i>${number(r.score)}<small>/100</small></span><span>${number(r.weight*100)} %</span>
         <b>${number(r.points)}</b></button>`).join('')}
       <p id="factorDetail" aria-live="polite"></p>
     </section>
@@ -91,7 +98,8 @@ function renderHealthDashboard() {
       </section>
     </div>`;
   const info = [];
-  if (b.defaultSettings) info.push('Paramètres financiers initiaux par défaut. Vérifiez vos montants dans Paramètres.');
+  if (b.defaultSettings) info.push('Montants par défaut. Vérifiez les valeurs dans Paramètres, rubrique Finances.');
+  else if (b.defaultGoal) info.push('La cible globale utilise le montant par défaut.');
   missing.forEach(r => info.push(r.title + ' · ' + r.missing + '. Note neutre de 50/100 par défaut.'));
   if (!b.periods && b.revenu > 0) info.push('Épargne provisoirement fixée à zéro faute d’historique.');
   if (b.estimatedCharges) info.push('Charges estimées à 60 % du budget, soit ' + fmt(b.charges) + ' par mois.');
@@ -105,7 +113,8 @@ function renderHealthDashboard() {
     factors.forEach((btn,i) => btn.setAttribute('aria-pressed',String(i===index)));
     const detail = panel.querySelector('#factorDetail');
     detail.style.setProperty('--accent',r.color);
-    detail.textContent = r.missing ? r.missing + '. Note neutre de 50/100 par défaut.' : r.detail;
+    const note = r.missing ? r.missing + '. Note neutre de 50/100 par défaut.' : r.detail;
+    detail.textContent = (r.estimated && !r.missing ? 'Estimation · ' : '') + note;
   }
   factors.forEach((btn,i) => btn.addEventListener('click',() => select(i)));
   select(missing.length ? rows.indexOf(missing[0]) : 0);
@@ -121,12 +130,13 @@ function renderHealthDashboard() {
 function drawScoreHistory(panel, history) {
   const section = document.createElement('section');
   section.className = 'diagnostic-history';
-  panel.insertBefore(section, panel.querySelector('.diagnostic-insights'));
+  panel.append(section);
   const last = history.length - 1;
   const label = i => new Date(history[i].month + 'T12:00:00').toLocaleDateString('fr-FR',
     {day:'numeric', month:'short',year:'numeric'});
   section.innerHTML = '<h3>Évolution du score</h3>';
   if (last < 1) {
+    section.classList.add('first-reading');
     section.innerHTML += `<p>${last === 0 ? label(0)+' · '+history[0].score+'/100' : 'En attente de mesure'}</p>
       <p>La courbe apparaîtra à la prochaine mesure. Une valeur est conservée par quinzaine.</p>`;
     return;
@@ -138,11 +148,12 @@ function drawScoreHistory(panel, history) {
     <div class="history-plot">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <defs><linearGradient id="scoreShade" x2="0" y2="1">
-          <stop stop-color="#dfbb73" stop-opacity=".32"/><stop offset="1" stop-color="#dfbb73" stop-opacity="0"/>
+          <stop stop-color="var(--gold)" stop-opacity=".32"/><stop offset="1" stop-color="var(--gold)" stop-opacity="0"/>
         </linearGradient></defs>
         <polygon points="0,100 ${path} 100,100" fill="url(#scoreShade)"/>
-        <polyline points="${path}" stroke="#e7c37a" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>
+        <polyline points="${path}" stroke="var(--gold-light)" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>
       </svg>
+      ${history.length <= 32 ? history.map((_,i) => `<i class="history-point" style="left:${x(i)}%;top:${y(i)}%"></i>`).join('') : ''}
       <span class="history-marker"></span>
       <input type="range" min="0" max="${last}" step="1" value="${last}" aria-label="Parcourir les mesures du score">
     </div>
@@ -151,7 +162,7 @@ function drawScoreHistory(panel, history) {
   const marker = section.querySelector('.history-marker');
   function display(i) {
     const description = label(i)+' · '+history[i].score+'/100';
-    slider.value = i;
+    if (slider.valueAsNumber !== i) slider.value = i;
     slider.setAttribute('aria-valuetext', description);
     section.querySelector('output').textContent = description;
     marker.style.left = x(i)+'%';
