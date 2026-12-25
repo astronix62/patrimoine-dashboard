@@ -1,0 +1,59 @@
+/* Les vignettes gardent leur propre palette, y compris pendant l’aperçu. */
+#themes { padding:18px 0; border-bottom:1px solid var(--line-subtle); min-width:0 }
+#themes fieldset { border:0; min-width:0; padding:0; margin:0 }
+#themes legend { color:var(--ink); font-size:15px; font-weight:600; padding:0 0 12px }
+#themeCards { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px }
+.theme-card { display:grid; position:relative; gap:7px; padding:7px; border:1px solid var(--line); background:var(--panel-inset); border-radius:12px; font-size:13px; text-align:center; transition:border-color var(--quick) }
+.theme-card:has(input:checked) { border-color:var(--gold); box-shadow:0 0 0 1px var(--gold); color:var(--gold-light) }
+.theme-card:focus-within { outline:2px solid var(--ink); outline-offset:3px }
+.theme-card input[type=radio] { position:absolute; margin:0; width:17px; height:17px; top:10px; right:10px; accent-color:var(--gold); cursor:pointer }
+.theme-card b { font-weight:550; overflow-wrap:anywhere; font-size:13px }
+.theme-card small { font-size:11px; height:14px; color:var(--text2) }
+.theme-sample { background:var(--p0); padding:10px 0 3px; border-radius:7px }
+.theme-sample svg { width:100%; display:block }
+.theme-swatches { display:flex; justify-content:center; gap:4px }
+.theme-swatches i { width:12px; height:12px; border-radius:50%; box-shadow:inset 0 0 0 1px #8886 }
+.theme-swatches i:nth-child(1){ background:var(--p0) }
+.theme-swatches i:nth-child(2){ background:var(--p2) }
+.theme-swatches i:nth-child(3){ background:var(--p3) }
+.theme-swatches i:nth-child(4){ background:var(--p5) }
+#themeColors:not([hidden]) { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:13px; margin:18px 0 }
+#themeColors > div { display:grid; min-width:0; grid-template-columns:44px minmax(0,1fr); gap:5px }
+#themeColors label { grid-column:1/-1; font-size:12px; color:var(--text2); align-self:end }
+#themeColors input { min-width:0; width:100%; height:42px; border:1px solid var(--line); background:var(--panel-inset); color:var(--ink); border-radius:8px; padding:6px; font:14px ui-monospace,monospace }
+#themeColors input[type=color] { padding:2px; cursor:pointer }
+#themeColors input[aria-invalid=true] { border-color:var(--loss) }
+#themes [role=alert]:not(:empty) { background:#fff0c7; color:#481e00; padding:10px; border-radius:8px; margin:10px 0; font-size:14px }
+#themeColors[hidden] ~ .theme-actions #themeRestore {display:none}
+#themes .theme-actions { display:flex; gap:8px; flex-wrap:wrap }
+#themes .btn { font-size:13px; min-height:40px; white-space:normal; padding:8px 13px }
+#themes .btn[aria-busy=true] { opacity:.65; cursor:progress }
+#themes [role=status],.theme-sync { font-size:13px; line-height:1.55; margin:11px 0 0; color:var(--ink-secondary) }
+.theme-sync { display:flex; gap:9px; align-items:center; margin-bottom:10px; min-height:32px }
+#themeSync { width:18px; height:18px; accent-color:var(--gold); flex:none }
+#themes [role=status]:empty { display:none }
+@container (max-width:980px) { #themeCards {grid-template-columns:repeat(3,minmax(0,1fr))} }
+@container (max-width:480px) {
+  #themeCards { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #themes .btn { min-height:44px; flex:auto }
+  #themeColors:not([hidden]) { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+  #themeColors input { font-size:16px; height:44px; padding:2px }
+  .theme-card:last-child {grid-column:span 2; grid-template-columns:1fr 1fr; align-items:center}
+  .theme-card:last-child .theme-sample {grid-row:span 3}
+}
+@container (max-width:335px) { #themeColors:not([hidden]) { grid-template-columns:1fr } }
+html.auth-pending .app {visibility:hidden}
+:root[data-theme] :is(.auth-card,.ip-sheet,.toast) { background:var(--panel-base); color:var(--ink); border-color:var(--line) }
+:root[data-theme] :is(.auth-brand,.auth-side,.auth-switch,.auth-form input,.auth-tabs) {border-color:var(--line)}
+:root[data-theme] :is(.auth-field label,.auth-field input::placeholder,.desktop-welcome-caption,.desktop-welcome-brand) { color:var(--ink-secondary) }
+:root[data-theme] :is(.auth-btn,.auth-tab.active,.btn-gold,.ip-fab) { background:var(--action-fill);color:var(--ink-on-accent) }
+:root[data-theme] :is(.auth-message.error,.toast.error) { color:var(--loss) }
+:root[data-theme] :is(.auth-message.success,.toast.success) { color:var(--gain) }
+:root[data-theme] .desktop-welcome-title {background-image:linear-gradient(100deg,var(--gold),var(--gold-light),var(--gold))}
+:root[data-theme] .desktop-welcome-line {background:linear-gradient(90deg,transparent,var(--accent),transparent)}
+:root[data-theme] #ringCircle {stroke:var(--theme-line)}
+:root[data-theme] :is(.auth-form a,.auth-copy em) {color:var(--gold)}
+:root[data-theme] :is(.auth-modal,.auth-field input,.auth-field label,.auth-switch) {color:var(--ink)}
+:root[data-theme] .theme-card:has(input:checked) {color:var(--gold)}
+:root[data-theme] :is(.settings-row,.panel,.kpi-card,.obj-card,.header,.sidebar,.settings-section) {border-color:var(--line-subtle)}
+@media(prefers-reduced-motion:reduce){.theme-card {transition:none}}

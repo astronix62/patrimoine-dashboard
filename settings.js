@@ -53,7 +53,7 @@ const settingsUI = (() => {
     return entry;
   }
   panel.addEventListener('input', e => {
-    if (!e.target.matches('input,select') || e.target === selector || e.target.id === 'iphoneUiMode') return;
+    if (e.target.closest('#themes') || !e.target.matches('input,select') || e.target === selector || e.target.id === 'iphoneUiMode') return;
     const group = e.target.closest('[data-group]')?.dataset.group;
     if (group && states.get(group)?.state !== 'dirty') set(group,'dirty');
   });

@@ -336,6 +336,8 @@ html:has(.modal-overlay.show) { overflow:hidden }
   .diagnostic-score .diagnostic-delta { margin-top:4px }
   .history-plot { height:clamp(60px,10dvh,76px) }
   .history-dates { margin-top:6px }
+  #projSummary .panel { padding-block:6px }
+  #projPatrimoinePanel .chart-wrap { height:clamp(185px,32dvh,230px) }
   #page-projection .page-sub { margin-top:1px }
   #page-projection :is(.page-header,.proj-type-tabs) { margin-bottom:8px }
   #page-projection .proj-controls { padding-block:8px }

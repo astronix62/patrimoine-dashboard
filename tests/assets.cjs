@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const read = file => fs.readFileSync(__dirname + '/../' + file, 'utf8');
 const html = read('index.html');
-const scripts = ['workspace.js','diagnostic.js','settings.js'].map(file => {
+const scripts = ['workspace.js','diagnostic.js','settings.js','plots.js','loading.js','movements.js','recovery.js','appearance.js','desktop-auth.js'].map(file => {
   assert(html.includes('src="' + file + '"'));
   const source = read(file);
   new vm.Script(source, {filename:file});
