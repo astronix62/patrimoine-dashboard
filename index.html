@@ -110,6 +110,7 @@
   </script>
 
   <!-- SDK Supabase (authentification) -->
+  <script src="recovery.js"></script>
   <script src="vendor/supabase-js-2.121.0.js"></script>
   <script>
     // =====================================================================
@@ -7302,7 +7303,7 @@
             e.preventDefault();
 
             const email = document.getElementById("loginEmail").value.trim();
-            const password = document.getElementById("loginPassword").value.trim();
+            const password = document.getElementById("loginPassword").value;
             const btn = document.getElementById("loginBtn");
 
             // Protection contre double-clic : si une requête est déjà en cours,
@@ -7351,7 +7352,7 @@
             e.preventDefault();
 
             const email = document.getElementById("signupEmail").value.trim();
-            const password = document.getElementById("signupPassword").value.trim();
+            const password = document.getElementById("signupPassword").value;
             const terms = document.getElementById("acceptTerms").checked;
             const btn = document.getElementById("signupBtn");
 
@@ -7430,7 +7431,9 @@
               setMessage(loginMsg, "Saisissez votre e-mail ci-dessus puis cliquez à nouveau sur le lien.", "error");
               return;
             }
-            const { error } = await supabaseClient.auth.resetPasswordForEmail(email);
+            const { error } = await supabaseClient.auth.resetPasswordForEmail(email,{
+              redirectTo:location.origin+location.pathname
+            }).catch(error=>({error}));
             if (error) {
               setMessage(loginMsg, traduireErreurAuth(error), "error");
             } else {
@@ -7478,6 +7481,12 @@
         async function refreshAuthUI(sessionOverride, entering = false) {
           const session = sessionOverride === undefined
             ? (await supabaseClient.auth.getSession()).data.session : sessionOverride;
+          if (recovery.show(session)) {
+            if(loadedUserId)window.onUserLoggedOut();
+            loadedUserId=null;
+            desktopAuth.setSession(null);
+            return;
+          }
           if (loadedUserId && session && session.user.id !== loadedUserId) window.onUserLoggedOut();
           desktopAuth.setSession(session?.user || null);
           const openBtnEl = document.getElementById("openAuth");
@@ -7517,6 +7526,8 @@
           return;
         }
         supabaseClient.auth.onAuthStateChange(function (event, session) {
+          if(event==='PASSWORD_RECOVERY')recovery.request();
+          if(event==='SIGNED_OUT')recovery.clear();
           // Capture before deferring: the form may finish before this timer runs.
           const submittedHere = authSubmission;
           // Never await another Supabase call while its auth lock is held.
@@ -7532,6 +7543,7 @@
         });
 
         refreshAuthUI();
+        if(recovery.expired)setMessage(loginMsg,'Lien expiré. Demandez un nouveau lien de récupération.','error');
       });
 
       // ======================== DATA ========================
@@ -7583,7 +7595,7 @@
         const key = objectiveAccountLinksStorageKey();
         if (!key) return;
         try { localStorage.setItem(key, JSON.stringify(links || {})); }
-        catch (e) { console.warn('Le lien compte/objectif ne peut pas être conservé sur cet appareil.', e); }
+        catch (e) { console.warn('Le lien compte/objectif ne peut pas être conservé sur cet appareil.'); }
       }
 
       function storeObjectiveAccountLink(objectiveId, accountId) {
@@ -7707,7 +7719,7 @@
           .update({ current: target })
           .eq('id', obj.id);
         if (error) {
-          console.warn('Synchronisation du montant de l’objectif liée au compte échouée :', error);
+          console.warn('Synchronisation du montant de l’objectif liée au compte échouée :');
           return { changed: true, failed: true };
         }
         return { changed: true, failed: false };
@@ -7814,9 +7826,9 @@
           if (user && user.is_anonymous) {
             isAnon = true;
             const { error } = await supabaseClient.rpc('delete_user');
-            if (error) console.warn('Purge démo échouée (le nettoyage planifié prendra le relais) :', error.message);
+            if (error) console.warn('Purge démo échouée (le nettoyage planifié prendra le relais) :');
           }
-        } catch (e) { console.warn('Déconnexion :', e.message); }
+        } catch (e) { console.warn('Déconnexion :'); }
         await supabaseClient.auth.signOut(isAnon ? { scope: 'local' } : undefined);
         if (typeof window.refreshAuthUI === 'function') await window.refreshAuthUI();
         window.clearAuthFormFields();   // après la déconnexion : rien ne reste dans les champs
@@ -8197,6 +8209,7 @@
       }
       // Noms accessibles et navigation clavier des boîtes de dialogue.
       document.addEventListener('keydown', event => {
+        if(document.querySelector('#recovery[open]'))return;
         const dialog = document.querySelector('.modal-overlay.show:not(.closing), .ip-sheet.open') ||
           document.querySelector('#authModal.show');
         if (!dialog) return;
@@ -11211,7 +11224,7 @@
         const key = evolutionMonthlyReminderStorageKey();
         if (!key) return;
         try { localStorage.setItem(key, JSON.stringify(state || {})); }
-        catch (e) { console.warn('Le rappel mensuel ne peut pas être mémorisé sur cet appareil.', e); }
+        catch (e) { console.warn('Le rappel mensuel ne peut pas être mémorisé sur cet appareil.'); }
       }
 
       function showEvolutionMonthlyReminderIfNeeded() {
@@ -11295,7 +11308,7 @@
         const key = historyAccountValuesStorageKey();
         if (!key) return;
         try { localStorage.setItem(key, JSON.stringify(values || {})); }
-        catch (e) { console.warn('Le détail mensuel par compte ne peut pas être conservé sur cet appareil.', e); }
+        catch (e) { console.warn('Le détail mensuel par compte ne peut pas être conservé sur cet appareil.'); }
       }
 
       function normalizeHistoryAccountValues(values) {
@@ -13212,7 +13225,7 @@
         const key = objectiveOrderStorageKey();
         if (!key) return;
         try { localStorage.setItem(key, JSON.stringify((ids || []).map(String))); }
-        catch (e) { console.warn('L’ordre des objectifs ne peut pas être conservé sur cet appareil.', e); }
+        catch (e) { console.warn('L’ordre des objectifs ne peut pas être conservé sur cet appareil.'); }
       }
 
       // Applique l'ordre mémorisé à la liste : colonnes sort_order BDD si
@@ -13263,7 +13276,7 @@
             if (isMissingDbColumnError(error, 'sort_order')) {
               objectiveSortOrderColumnMissing = true;
             } else {
-              console.warn('Ordre des objectifs non synchronisé :', error);
+              console.warn('Ordre des objectifs non synchronisé :');
             }
             return;
           }
@@ -14447,7 +14460,7 @@
           ]);
           return reg;
         } catch (e) {
-          console.warn('SW registration failed:', e.message);
+          console.warn('SW registration failed:');
           return null;
         }
       }
@@ -14974,7 +14987,7 @@
               .insert({ user_id: currentUserId, value: slug, label: trimmed })
               .select('value,label')
               .single();
-            if (error) console.warn('createAccountTypeIfMissing:', error.message);
+            if (error) console.warn('createAccountTypeIfMissing:');
             else if (data) {
               // Ajoute le nouveau type au cache local (en dédupliquant)
               const withoutDup = D.accountTypes.filter(t => t.value !== data.value);
@@ -14982,7 +14995,7 @@
               return data;
             }
           } catch (e) {
-            console.warn('createAccountTypeIfMissing exception:', e.message);
+            console.warn('createAccountTypeIfMissing exception:');
           }
         }
         // 3. Fallback : ajout local uniquement
@@ -15047,9 +15060,9 @@
             const { error } = await supabaseClient
               .from('transaction_categories')
               .insert({ user_id: currentUserId, label: trimmed });
-            if (error) console.warn('createTxCategoryIfMissing:', error.message);
+            if (error) console.warn('createTxCategoryIfMissing:');
           } catch (e) {
-            console.warn('createTxCategoryIfMissing exception:', e.message);
+            console.warn('createTxCategoryIfMissing exception:');
           }
         }
         // 3. Fallback : ajout local

@@ -356,3 +356,13 @@ html:has(.modal-overlay.show) { overflow:hidden }
 .plot-state { position:absolute; inset:0; display:grid; place-items:center; font:inherit; font-size:12px; color:var(--text2); text-align:center; background:var(--panel-base); border:none; border-radius:var(--control-radius); z-index:1 }
 button.plot-state { cursor:pointer; color:var(--gold-light) }
 #movementStatus:not([hidden]) { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:12px; color:var(--loss); border:1px solid currentColor; border-radius:var(--control-radius); margin-bottom:var(--space) }
+
+#recovery { background:var(--panel-raised); color:var(--ink); margin:auto; width:min(92vw,420px); padding:24px; border:1px solid var(--line); border-radius:18px }
+#recovery::backdrop { background:var(--canvas); opacity:.94 }
+#recovery form,#recovery label { display:grid; gap:12px }
+#recovery label,#recovery p { color:var(--ink-secondary); font-size:14px }
+#recovery p:empty {display:none}
+#goalDuration:not([hidden]) { display:flex; align-items:center; flex-wrap:wrap; gap:8px; color:var(--text2); font-size:13px }
+#durationMonths { max-width:110px }
+#projLegend { color:var(--text2); font-size:12px; flex-wrap:wrap }
+#flowNote {margin-block:12px; line-height:1.55}
