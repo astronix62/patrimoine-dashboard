@@ -21,13 +21,8 @@ async function openSession(browser, options={}, device={}) {
   const data=options.data||fixture();
   const respond=async route=>{
     const req=route.request(),url=new URL(req.url()), method=req.method();
-    if(url.origin===new URL(origin).origin && !url.pathname.includes('chart.umd')) return route.continue();
-    if(url.pathname.includes('chart.umd')) {
-      if(options.noCharts)return route.abort();
-      if(url.origin===new URL(origin).origin)return route.continue();
-      return route.fulfill({path:'/tmp/ch-js',contentType:'text/javascript'});
-    }
-    if(url.hostname==='cdn.jsdelivr.net' && url.pathname.includes('supabase-js'))return route.fulfill({path:'/tmp/sup-js',contentType:'text/javascript'});
+    if(options.noCharts && url.pathname.includes('chart.umd'))return route.abort();
+    if(url.origin===new URL(origin).origin)return route.continue();
     if(!url.hostname.endsWith('.supabase.co'))return route.abort();
     const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS,PATCH,DELETE,PUT','access-control-expose-headers':'content-range'};
     const reply=(json,status=200)=>route.fulfill({status,headers,json});
@@ -84,13 +79,14 @@ async function bench(b,latency,options={}){
   const metrics=await p.evaluate(()=>({...stats,score:!!D.scoreBreakdown,plots:Object.keys(charts).length}));
   console.log({latency,...metrics,reads:requests.filter(r=>r.method==='GET').length,errors:errors.map(e=>e.split(' ')[0])});
   await context.close();
-  return metrics;
+  return {...metrics,errors};
 }
 module.exports={openSession,fixture,bench};
 if(require.main===module)(async()=>{
  const b=await chromium.launch();
  try{for(const t of [50,250,800])assert((await bench(b,t)).score);
  await bench(b,30,{fail:{indicators:403}});
- await bench(b,30,{noCharts:true});
+ const noCharts=await bench(b,30,{noCharts:true});
+ assert(noCharts.score && !noCharts.errors.length && !noCharts.plots);
  }finally{await b.close()}
 })().catch(err=>{console.error(err);process.exit(1)})

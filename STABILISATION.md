@@ -10,3 +10,7 @@ Test du parcours de connexion à travers le SDK Supabase et une interception HTT
 ## 2. Chargement
 
 Dix sources indépendantes, paginées et filtrées par utilisateur, relance ciblée et abandon à la déconnexion. Lecture des colonnes optionnelles dans les résultats, repli sur erreur de colonne lors de la saisie. Les rattachements sont dérivés en mémoire sans écriture de réparation au démarrage. Les préférences et la série du score restent secondaires. Le test à 800 ms par lecture donne un total à 1049 ms et le chargement à 1562 ms. Le cas Chart.js indisponible reste à résoudre en phase 3.
+
+## 3. Graphiques
+
+Chart.js 4.4.1 et Supabase JS 2.121.0 sont distribués avec les licences MIT, octets comparés aux versions servies avant intervention. La mise à jour réutilise les instances. Les vues de repli sont locales à chaque canevas. En bloquant la bibliothèque, le test obtient le total, le score, aucun tracé et aucune exception de page. La répartition Analyse utilise également les catégories personnalisées.

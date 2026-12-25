@@ -352,3 +352,6 @@ html:has(.modal-overlay.show) { overflow:hidden }
 #loadStatus button { white-space:normal; color:var(--gold-light) }
 [data-unavailable] > * { display:none !important }
 [data-unavailable]::before { content:attr(data-unavailable); display:block; color:var(--text2); font:400 13px/1.5 system-ui; padding:12px 0 }
+:is(.chart-wrap,.donut-wrap,.sparkline-wrap):has(.plot-state) { position:relative }
+.plot-state { position:absolute; inset:0; display:grid; place-items:center; font:inherit; font-size:12px; color:var(--text2); text-align:center; background:var(--panel-base); border:none; border-radius:var(--control-radius); z-index:1 }
+button.plot-state { cursor:pointer; color:var(--gold-light) }

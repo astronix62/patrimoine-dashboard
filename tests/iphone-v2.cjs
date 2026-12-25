@@ -47,7 +47,7 @@ async function open(browser, options = {}, uiMode = 'v2') {
   const page = await context.newPage();
   page.on('pageerror', e => errors.push(e.message));
   await context.addInitScript(mode => localStorage.setItem('patrimoine_iphone_ui', mode),uiMode);
-  await page.route(url=>url.href.includes('@supabase/supabase-js'),route=>route.fulfill({contentType:'application/javascript',body:mock}));
+  await page.route(url=>url.pathname.includes('/vendor/supabase-js-'),route=>route.fulfill({contentType:'application/javascript',body:mock}));
   await page.route('**/*.supabase.co/**', route=>route.abort());
   await page.goto(origin, {waitUntil:'networkidle'});
   await page.waitForFunction(()=>typeof window.refreshAuthUI==='function');
