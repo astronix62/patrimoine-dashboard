@@ -126,6 +126,7 @@ async function layout(page, mobile) {
         await go(page,id);
         await page.waitForTimeout(180);
         const excess=await page.evaluate(()=>document.documentElement.scrollHeight-innerHeight);
+        if(excess>1)console.log(await page.evaluate(()=>[innerHeight,document.documentElement.style.getPropertyValue('--workspace-height'),...['body','.app','.header','.sidebar','.main-layout','.content','.page.active'].map(sel=>{const el=document.querySelector(sel);return [sel,el.offsetHeight,el.scrollHeight]})]));
         assert(excess<=1,width+' '+id+' dépasse de '+excess);
       }
     }

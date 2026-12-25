@@ -14,7 +14,7 @@ function renderHealthDashboard() {
   if (!b) {
     panel.innerHTML = `<section class="diagnostic-empty">
       ${uiIcon('heart-pulse')}<h3>En attente de données</h3>
-      <p>Ajoutez un compte ou un objectif pour obtenir votre premier diagnostic.</p>
+      <p>${dataLoad.ready(...dataLoad.essentials)?'Ajoutez un compte ou un objectif pour obtenir votre premier diagnostic.':'Le diagnostic attend les données financières nécessaires.'}</p>
       </section>`;
     if (history.length) drawScoreHistory(panel, history);
     return;
@@ -47,7 +47,9 @@ function renderHealthDashboard() {
     {key:'diversite', title:'Diversification', icon:'layout-grid', color:'#eea387', score:b.pctDiversite,
       detail:`${b.typesDifferents} catégorie(s) de comptes. Le barème attribue le maximum à partir de trois catégories distinctes.`,
       advice:'Le barème compte les catégories de comptes. Vérifiez la répartition des avoirs et leurs risques réels.'}
-  ].map(r => {
+  ].map((r,index) => {
+    const theme=document.documentElement.dataset.theme;
+    if(theme)r.color=index===0?rootSeriesColor():appearance.series(['','livret','banque','invest','especes'][index]);
     const weight = b.weights[r.key];
     return {...r, weight, points:r.score*weight, gap:(100-r.score)*weight};
   });
@@ -98,10 +100,11 @@ function renderHealthDashboard() {
       </section>
     </div>`;
   const info = [];
-  if (b.defaultSettings) info.push('Montants par défaut. Vérifiez les valeurs dans Paramètres, rubrique Finances.');
-  else if (b.defaultGoal) info.push('La cible globale utilise le montant par défaut.');
+  if (b.defaultSettings) info.push('Montants non renseignés. Complétez les valeurs dans Paramètres, rubrique Finances.');
+  else if (b.defaultGoal) info.push('La cible globale est à définir.');
+  if(b.legacyAmounts)info.push('Les montants enregistrés correspondent aux anciens préréglages. Vérifiez vos paramètres.');
   missing.forEach(r => info.push(r.title + ' · ' + r.missing + '. Note neutre de 50/100 par défaut.'));
-  if (!b.periods && b.revenu > 0) info.push('Épargne provisoirement fixée à zéro faute d’historique.');
+  if (!b.periods && b.revenu > 0) info.push('Hausse provisoirement fixée à zéro faute d’historique.');
   if (b.estimatedCharges) info.push('Charges estimées à 60 % du budget, soit ' + fmt(b.charges) + ' par mois.');
   if (info.length) {
     panel.querySelector('.diagnostic-insights section').insertAdjacentHTML('beforeend',

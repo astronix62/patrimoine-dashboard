@@ -45,7 +45,7 @@ const dataLoad = (() => {
     const unique = new Set();
     function list(check,convert){
       D[key]=rows.filter(r=>{
-        if(r.id==null || unique.has(String(r.id)) || !check(r)) return false;
+        if(r.id==null || !/^[\w.-]+$/.test(String(r.id)) || unique.has(String(r.id)) || !check(r)) return false;
         unique.add(String(r.id));
         return true;
       }).map(convert);
@@ -58,7 +58,7 @@ const dataLoad = (() => {
           a=>({id:a.id,name:a.name,balance:amount(a.balance),type:a.type,bank:a.bank,icon:a.icon}));
         break;
       case 'transactions':
-        list(t=>valid(t,['amount']) && amount(t.amount)>0 && typeof t.date==='string' && ['income','expense'].includes(t.type),
+        list(t=>valid(t,['amount']) && amount(t.amount)>0 && typeof t.date==='string' && validImportDate(t.date) && ['income','expense'].includes(t.type),
           t=>({id:t.id,date:t.date,account:t.account_name,desc:t.description,cat:t.category,amount:amount(t.amount),type:t.type,account_id:t.account_id}));
         break;
       case 'history': {
@@ -66,7 +66,7 @@ const dataLoad = (() => {
         historyAccountValuesColumn=!row || Object.hasOwn(row,'account_values');
         list(r=>{
           const month=String(r.month_date).slice(0,7);
-          if(!valid(r,['total']) || !/^\d{4}-(0[1-9]|1[012])$/.test(month) || months.has(month))return false;
+          if(!valid(r,['total']) || ['livret','banque','especes'].some(k=>r[k]!=null && amount(r[k])===null) || !/^\d{4}-(0[1-9]|1[012])$/.test(month) || months.has(month))return false;
           months.add(month);
           return true;
         },h=>({id:h.id,month_date:h.month_date,m:h.month_label||h.month_date,total:amount(h.total),
@@ -235,6 +235,10 @@ const dataLoad = (() => {
     document.querySelectorAll('.kpi-value').forEach(el=>{
       if(pendingAccounts) el.textContent='—';
     });
+    if(!ready('objectives')) document.getElementById('ringTitle').textContent='Objectif · —';
+    if(!ready('history')){
+      for(const id of ['ind-best','ind-worst','ind-best-date','ind-worst-date','ind-avg','ind-rate'])document.getElementById(id).textContent='—';
+    }
     if(!ready(...essentials)){
       D.scoreBreakdown=null;
       document.getElementById('scoreNum').textContent='—';
@@ -243,10 +247,10 @@ const dataLoad = (() => {
     }
     for(const [sel,key,...extra] of [
       ['#barChart,#donut-legend,#page-projection #projPatrimoinePanel','accounts'],
-      ['#accountsList','accounts'],['#objectifsList','objectives'],['.ring-wrap,#projObjectifsPanel','objectives','accounts'],['#txList,#txTable','transactions'],
-      ['#apercuList,#evoStats,#analyseStats','history'],['#healthWidget','settings']
+      ['#accountsList','accounts'],['#ipAccList','accounts'],['#ipTxList','transactions'],['#ipMonthsList','history'],['#objectifsList','objectives'],['.ring-wrap,#projObjectifsPanel','objectives','accounts'],['#txList,#txTable','transactions'],
+      ['#apercuList,#evoStats','history','accounts'],['#analyseStats','history'],['#healthWidget','settings']
     ])document.querySelectorAll(sel).forEach(el=>{
-      if(!currentUserId || ready(key,...extra) || (state[key]==='partial' && ['#accountsList','#txList,#txTable','#objectifsList'].includes(sel)))el.removeAttribute('data-unavailable');
+      if(!currentUserId || ready(key,...extra) || (state[key]==='partial' && ['#accountsList','#ipAccList','#ipTxList','#ipMonthsList','#txList,#txTable','#objectifsList'].includes(sel)))el.removeAttribute('data-unavailable');
       else el.dataset.unavailable=state[key]==='loading'?'Chargement…':'Données indisponibles';
     });
   }
@@ -258,4 +262,3 @@ const dataLoad = (() => {
   return {state,load,reset,ready,busy,allow,paint,amount,essentials};
 })();
 function loadAllData(){return dataLoad.load()}
-

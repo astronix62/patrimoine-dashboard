@@ -31,15 +31,25 @@ async function openSession(browser, options={}, device={}) {
     requests.push({method,table,time:Date.now()});
     if(url.pathname.startsWith('/auth/')){
       if(table==='token')return reply({access_token:'local-fixture',refresh_token:'fixture',expires_in:3600,token_type:'bearer',user});
-      if(table==='user')return reply(user);
+      if(table==='user'){
+        if(method==='PUT'){
+          if(options.syncFail)return reply({message:'Échec simulé'},403);
+          Object.assign(user.user_metadata,req.postDataJSON().data);
+        }
+        return reply(user);
+      }
       return reply({});
     }
+    if(method!=='GET' && options.write){
+      const result=options.write(table,method,req.postDataJSON(),url.searchParams);
+      if(result)return reply(result.data,result.status);
+    }
+    const rows=data[table]||[];
     const wait=options.delay?.[table]??options.latency??0;
     if(wait)await new Promise(r=>setTimeout(r,wait));
     if(options.fail?.[table])return reply({message:'refus simulé',code:'42501'},options.fail[table]);
     if(method!=='GET')return reply([]);
     const start=Number(url.searchParams.get('offset'))||0;
-    const rows=data[table]||[];
     const chunk=rows.slice(start,start+Math.min(options.limit||1000,Number(url.searchParams.get('limit'))||1000));
     headers['content-range']=(chunk.length?start+'-'+(start+chunk.length-1):'*')+'/'+rows.length;
     return reply(chunk);
@@ -53,7 +63,7 @@ async function openSession(browser, options={}, device={}) {
     await p.click('#loginBtn');
     await p.waitForFunction(()=>typeof currentUserId==='string');
   };
-  return {p,context,requests,errors,data,login};
+  return {p,context,requests,errors,data,login,user};
 }
 async function bench(b,latency,options={}){
   const {p,context,requests,errors,login}=await openSession(b,{latency,...options});

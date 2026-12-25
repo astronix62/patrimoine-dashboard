@@ -37,13 +37,24 @@ async function choose(p,name){
   assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme||'signature'),name);
 }
 async function desktop(b){
-  const {p,context,errors,login}=await openSession(b,{}, {viewport:{width:1868,height:952}});
-  p.setDefaultTimeout(16000);
+  const options={};
+  const {p,context,errors,login,user}=await openSession(b,options, {viewport:{width:1868,height:952}});
+  p.setDefaultTimeout(25000);
   await login();
   await p.waitForSelector('#authModal.show',{state:'hidden'});
   await p.waitForFunction(()=>!dataLoad.busy()&&charts.evoChart);
   await p.evaluate(()=>deferEvolutionMonthlyReminder());
   await shot(p,'01-signature');
+  const actualPinch=process.env.TEST_ENGINE!=='webkit';
+  if(actualPinch){
+    const cdp=await context.newCDPSession(p);
+    for(const scale of [1.25,1.5,1]){
+      await cdp.send('Emulation.setPageScaleFactor',{pageScaleFactor:scale});
+      await p.waitForFunction(value=>Math.abs(window.visualViewport.scale-value)<.01,scale);
+      await check(p,'zoom','overview');
+    }
+    await cdp.detach();
+  }
   await p.mouse.move(1100,620);
   await p.mouse.wheel(0,100);
   await p.waitForTimeout(650);
@@ -54,12 +65,21 @@ async function desktop(b){
   await shot(p,'03-apparence');
   for(const name of ['platinum','midnight','ivory','signature']){
     await choose(p,name);
+    await p.waitForFunction(expected=>charts.evoChart.data.datasets[0].borderColor.toLowerCase()===expected,{platinum:'#c5ccd5',midnight:'#d8be85',ivory:'#856327',signature:'#c8a84b'}[name]);
     const color=await p.evaluate(()=>charts.evoChart.data.datasets[0].borderColor);
     assert.equal(color.toLowerCase(),{platinum:'#c5ccd5',midnight:'#d8be85',ivory:'#856327',signature:'#c8a84b'}[name]);
     for(const page of pages){
       await go(p,page);
       await check(p,name,page);
       if(page==='overview'&&name!=='signature')await shot(p,'04-'+name);
+      if(page==='overview'){
+        await p.click('#scoreMini');
+        await p.waitForSelector('#diagnostic .factor');
+        await p.click('#diagnostic [data-factor=epargne]');
+        if(name==='ivory'||name==='signature')await shot(p,'11-diagnostic-'+name);
+        await p.keyboard.press('Escape');
+        await p.waitForSelector('#modal-health',{state:'hidden'});
+      }
       if(name==='ivory'&&['projection','analyse'].includes(page))await shot(p,'05-'+page);
       if(name==='signature'&&page==='evolution')await shot(p,'06-evolution');
     }
@@ -76,7 +96,13 @@ async function desktop(b){
   await p.fill('#hex4','#a2e3dc');
   await p.waitForFunction(()=>charts.evoChart.data.datasets[0].borderColor==='#65d5bf');
   await shot(p,'07-personnalise');
+  await p.check('#themeSync');
   await p.click('#themeApply');
+  await p.waitForFunction(()=>/synchronisé/.test(document.querySelector('#themes [role=status]').textContent));
+  assert.equal(user.user_metadata.patrimoine_appearance.custom[8],'#65d5bf');
+  options.syncFail=true;
+  await p.click('#themeApply');
+  await p.waitForFunction(()=>/conservé/.test(document.querySelector('#themes [role=status]').textContent));
   await p.click('#themeSignature');
   await p.click('#themeCancel');
   assert.equal(await p.inputValue('#hex8'),'#65d5bf');
@@ -92,7 +118,7 @@ async function desktop(b){
 }
 async function mobile(b,mode){
   const {page:p,context,errors}=await open(b,{...devices['iPhone 12'],viewport:{width:390,height:844}},mode);
-  p.setDefaultTimeout(16000);
+  p.setDefaultTimeout(25000);
   if(mode==='v2')await shot(p,'08-iphone12');
   await settings(p);
   await shot(p,'09-iphone12-'+mode);

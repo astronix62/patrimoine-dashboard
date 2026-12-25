@@ -7,12 +7,13 @@
     --header-height:clamp(56px,6.6vh,72px);
     scroll-padding-top: calc(var(--header-height) + 10px);
   }
+  html:not(.is-mobile) :is(body,.app) { min-height:var(--workspace-height,100dvh) }
   html:not(.is-mobile) body { overflow-x: clip }
   html:not(.is-mobile) .main-layout { min-height: 0 }
   html:not(.is-mobile) .content { overflow: visible; padding: var(--space); container-type: inline-size }
   html:not(.is-mobile) .sidebar {
     top: var(--header-height);
-    height: calc(100dvh - var(--header-height) - var(--session-visible,0px));
+    height: calc(var(--workspace-height,100dvh) - var(--header-height) - var(--session-visible,0px));
     padding-block: clamp(8px,1.5vh,20px);
     scrollbar-width: thin;
     scrollbar-color: var(--border-gold) transparent;

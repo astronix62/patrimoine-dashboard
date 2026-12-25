@@ -30,6 +30,7 @@ async function checkOverview(p, collapsed) {
       widgets:rect('#scoreMini').top>=header.bottom && rect('#quoteBox').bottom<=innerHeight+1
     };
   },collapsed);
+  if(!result.sidebar)console.log(await p.evaluate(()=>[innerHeight,scrollY,...['.header','.sidebar'].map(sel=>{const r=document.querySelector(sel).getBoundingClientRect();return [sel,r.top,r.bottom]})]));
   assert.deepEqual(result,{session:true,visible:true,sidebar:true,widgets:true});
   await checkLayout(p);
 }

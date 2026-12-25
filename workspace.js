@@ -26,12 +26,18 @@ const resetWorkspaceScroll = (() => {
     else app.removeEventListener('wheel', firstStep);
   }
   function measure() {
+    // WebKit peut conserver la valeur de 100dvh du cadre précédent au redimensionnement.
+    if(active()){
+      const height=window.innerHeight+'px';
+      if(root.style.getPropertyValue('--workspace-height')!==height)root.style.setProperty('--workspace-height',height);
+    }else root.style.removeProperty('--workspace-height');
     sessionHeight = active() ? session.getBoundingClientRect().height : 0;
     updateSidebar();
   }
   const sizes = new ResizeObserver(measure);
   sizes.observe(session);
   desktop.addEventListener('change', measure);
+  window.addEventListener('resize',measure,{passive:true});
   window.addEventListener('scroll', updateSidebar, {passive:true});
   measure();
 

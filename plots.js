@@ -48,6 +48,15 @@ function plot(node,config) {
   try{
     node.parentNode.querySelector('.plot-state')?.remove();
     node.style.visibility='';
+    const dependency={
+      evoChart:'history',evoDetailChart:'history',growthChart:'history',stackChart:'history',distChart:'history',
+      donutChart:'accounts',top3Chart:'accounts',catChart:'accounts',projChart:'accounts',goalSimChart:'objectives'
+    }[id] || (spark?'history':null);
+    if(currentUserId && dependency && !dataLoad.ready(dependency)){
+      const message={loading:'Chargement…',error:'Données indisponibles',partial:'Série incomplète'};
+      plotMessage(node,spark?'—':message[dataLoad.state[dependency]]||'En attente');
+      return;
+    }
     const sets=config.data.datasets;
     if(!sets.some(set=>set.data.some(Number.isFinite))){
       plotMessage(node,spark?'—':'Aucune série disponible');
