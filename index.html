@@ -7201,6 +7201,11 @@
         const modal = document.getElementById("authModal");
         const desktopAuth = createDesktopAuth(modal);
         let loadedUserId = null, loadingUser = null;
+        let authEvent = 0, refreshVersion = 0, formTimer;
+        function closeAfterSuccess(ms) {
+          clearTimeout(formTimer);
+          formTimer = setTimeout(closeModal, ms);
+        }
         let authSubmission = false;
         const openBtn = document.getElementById("openAuth");
         const closeBtn = document.getElementById("closeAuth");
@@ -7252,7 +7257,7 @@
           modal.classList.remove("show");
           document.body.style.overflow = "";
           if (window.checkEvolutionMonthlyReminder) {
-            setTimeout(window.checkEvolutionMonthlyReminder, 100);
+            window.checkEvolutionMonthlyReminder();
           }
         }
 
@@ -7436,7 +7441,7 @@
             }
             setMessage(loginMsg, "Session de démonstration ouverte.", "success");
             await refreshAuthUI();
-            setTimeout(closeModal, 400);
+            if (loadedUserId) closeAfterSuccess(400);
           });
         }
 
@@ -7480,15 +7485,19 @@
         async function finishAuthentication(user, created) {
           const first = created || (user.user_metadata?.welcome_pending === true && !user.user_metadata?.welcome_seen);
           const ready = refreshAuthUI({user}, true);
+          const generation = sessionGeneration;
           try {
             const animated = await desktopAuth.welcome(user, ready, first);
-            if (!animated) { await ready; setTimeout(() => { if (loadedUserId === user.id) closeModal(); }, 600); }
+            if (generation !== sessionGeneration || loadedUserId !== user.id) return;
+            if (!animated) closeAfterSuccess(600);
+            if (!first) return;
             const current = (await supabaseClient.auth.getSession()).data.session;
-            if (first && current?.user.id === user.id) {
+            if (generation === sessionGeneration && current?.user.id === user.id) {
               // Account-scoped, survives confirmation links and a change of device.
               await supabaseClient.auth.updateUser({ data: { welcome_pending: false, welcome_seen: true } });
             }
           } catch (error) {
+            if (generation !== sessionGeneration) return;
             desktopAuth.cancel();
             await refreshAuthUI();
             closeModal();
@@ -7497,8 +7506,11 @@
         }
 
         async function refreshAuthUI(sessionOverride, entering = false) {
+          const version = ++refreshVersion;
           const session = sessionOverride === undefined
             ? (await supabaseClient.auth.getSession()).data.session : sessionOverride;
+          if (version !== refreshVersion) return;
+          if (!session || session.user.id !== loadedUserId) clearTimeout(formTimer);
           if (recovery.show(session)) {
             appearance.setUser(null);
             if(loadedUserId)window.onUserLoggedOut();
@@ -7516,12 +7528,16 @@
             openBtnEl.style.display = "none";
             userBar.style.display = "flex";
             userEmailLabel.textContent = session.user.email || 'Visiteur (démo)';
-            if (loadedUserId !== session.user.id) {
+            const starting = loadedUserId !== session.user.id;
+            if (starting) {
               loadedUserId = session.user.id;
               loadingUser = Promise.resolve(window.onUserLoggedIn?.(session.user));
             }
             await loadingUser;
-            if (!entering && loadedUserId === session.user.id && !desktopAuth.running && modal.classList.contains('show')) closeModal();
+            if (!entering && loadedUserId === session.user.id && !desktopAuth.running) {
+              if (modal.classList.contains('show')) closeModal();
+              if (starting) enterWorkspace(document.querySelector('.page.active'), 'dashboard');
+            }
           } else {
             loadedUserId = null;
             loadingUser = null;
@@ -7550,9 +7566,10 @@
           if(event==='SIGNED_OUT')recovery.clear();
           // Capture before deferring: the form may finish before this timer runs.
           const submittedHere = authSubmission;
+          const sequence = ++authEvent;
           // Never await another Supabase call while its auth lock is held.
           setTimeout(function () {
-            if (submittedHere && event === 'SIGNED_IN') return;
+            if (sequence !== authEvent || (submittedHere && event === 'SIGNED_IN')) return;
             if (event === 'SIGNED_IN' && session?.user.user_metadata?.welcome_pending && !desktopAuth.running) {
               setMessage(loginMsg, "Connexion réussie.", "success");
               finishAuthentication(session.user, false);
@@ -7795,23 +7812,11 @@
         if (currentUserId && currentUserId !== user.id) window.onUserLoggedOut();
         currentUserId = user.id;
         movementGuard.reset();
-        const generation = ++sessionGeneration;
-        const loading = loadAllData();
-        // La restauration et l’animation ne dépendent pas du réseau secondaire.
-        await Promise.race([loading,new Promise(resolve=>setTimeout(resolve,150))]);
-        if (generation !== sessionGeneration) return;
-        // Affiche la modal d'avertissement du mode démo si l'utilisateur
-        // s'est connecté avec le compte de démonstration. Cette modal
-        // s'affiche à CHAQUE connexion (pas de flag "déjà vu") pour
-        // rappeler systématiquement les règles de sécurité.
-        if (user && user.is_anonymous) {
-          showDemoNotice();
-        }
+        sessionGeneration++;
         evolutionMonthlyReminderPending = true;
-        if (!user || !user.is_anonymous) {
-          // Laisse le temps à la fenêtre de connexion de se fermer avant le rappel.
-          setTimeout(() => { if (generation === sessionGeneration) showEvolutionMonthlyReminderIfNeeded(); }, 850);
-        }
+        // load() rend dès les premières réponses et contrôle le rappel à chaque lot.
+        void loadAllData();
+        if (user.is_anonymous) showDemoNotice();
       };
       
       // Un visiteur démo (session anonyme) n'a aucun identifiant pour revenir :
@@ -7858,6 +7863,8 @@
         const wasLoggedIn = currentUserId != null;
         currentUserId = null;
         sessionGeneration++;
+        clearTimeout(deferredPageRender);
+        cancelWorkspaceMotion();
         dataLoad.reset();
         movementGuard.reset();
         Object.keys(charts).forEach(dc);
@@ -7867,6 +7874,8 @@
           window.ipCloseMenu?.();
           closeMobileSidebar();
           document.querySelectorAll('.modal-overlay').forEach(el => {
+            clearTimeout(el.closeTimer);
+            el.opener = null;
             el.classList.remove('show', 'closing');
             el.querySelectorAll('input, textarea').forEach(input => {
               if (input.type !== 'range') input.value = input.defaultValue;
@@ -7881,6 +7890,8 @@
           const sim=document.getElementById('goalSimSelect');
           sim.replaceChildren();
           sim.removeAttribute('data-sig');
+          for (const input of document.querySelectorAll('#page-projection input')) input.value = input.defaultValue;
+          setProjectionPanel('patrimoine');
           document.getElementById('durationMonths').value='60';
           const search=document.getElementById('ipTxSearch');
           if(search){search.value='';search.dispatchEvent(new Event('input'))}
@@ -8327,7 +8338,10 @@
         if (!fromHistory && history.state?.page !== id) {
           history.pushState({page:id}, '', '#' + id);
         }
-        if (!el.classList.contains('active')) resetWorkspaceScroll();
+        if (!el.classList.contains('active')) {
+          cancelWorkspaceMotion();
+          resetWorkspaceScroll();
+        }
         clearTimeout(deferredPageRender);
         document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p === el));
         document.querySelectorAll('[data-nav]').forEach(tab => {
@@ -13949,8 +13963,7 @@
       // ── Simulateur d'objectifs (onglet Projection, type switchable) ──
       let projType = 'patrimoine';
 
-      function switchProjType(type) {
-        if (type === projType) return;
+      function setProjectionPanel(type) {
         projType = type;
         document.querySelectorAll('.proj-type-tab').forEach(t => {
           t.classList.toggle('active', t.dataset.type === type);
@@ -13959,6 +13972,11 @@
         const pO = document.getElementById('projObjectifsPanel');
         if (pP) pP.style.display = type === 'patrimoine' ? '' : 'none';
         if (pO) pO.style.display = type === 'objectifs' ? '' : 'none';
+      }
+
+      function switchProjType(type) {
+        if (type === projType) return;
+        setProjectionPanel(type);
         resizePlots();
         if (type === 'objectifs') renderGoalSimulator();
         else updateProjChart();

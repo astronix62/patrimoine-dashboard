@@ -7,3 +7,7 @@ Branche locale `fluidite-sessions-4d82b41`, point de retour `restauration-4d82b4
 Sur trois connexions Chromium à 1366 × 768 avec le SDK et des réponses HTTP isolées, l’entrée CSS de la page active se termine derrière l’accueil. Les autres pages conservent leur animation dans ce scénario. Pas de preuve d’abonnement Supabase en double. Six instances après chargement, zéro après déconnexion, mais le sous-onglet Objectifs persiste. Les rendus différés de 40 ms donnent des largeurs non nulles après 58 à 76 ms sur les graphiques visibles testés. Le graphique d’objectifs finit à y=929, le résultat à 1007.
 
 Points de contrôle dans index.html (authentification, rendu, navigation et simulation), desktop-auth.js (accueil), loading.js (lectures progressives), plots.js (Chart.js), workspace.js et CSS associés (viewport et mouvement).
+
+## 1 · Rejouer l’entrée à la révélation de la session
+
+L’accueil et les lectures démarrent en parallèle. Sortie interactive dès le fondu, entrée explicite du tableau, contrôles de génération sur les retours asynchrones et remise à zéro des panneaux, champs de simulation et animations. Suppression des attentes de chargement et du rappel différé, le rappel suit désormais les événements réels. Tests Chromium desktop-auth et session réussis, y compris interruption, inscription, récupération, réduction des animations, latence à 800 ms et bibliothèque graphique absente. Contrôles assets réussis.

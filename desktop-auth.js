@@ -3,7 +3,7 @@ window.createDesktopAuth = function (modal) {
   const root = document.documentElement;
   const desktop = matchMedia('(min-width: 1025px)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let user = null, generation = 0, running = false;
+  let finishPause, user = null, generation = 0, running = false;
   const screen = document.createElement('div');
   screen.className = 'desktop-welcome';
   screen.hidden = true;
@@ -22,7 +22,17 @@ window.createDesktopAuth = function (modal) {
     if (locked) modal.classList.add('show');
   }
   desktop.addEventListener('change', sync);
+  function pause(ms) {
+    return new Promise(resolve => {
+      const timer = setTimeout(() => finishPause(), ms);
+      finishPause = () => { clearTimeout(timer); finishPause = null; resolve(); };
+    });
+  }
+  reduced.addEventListener('change', () => {
+    if (reduced.matches) screen.getAnimations({subtree:true}).forEach(a => a.cancel());
+  });
   function cancel() {
+    finishPause?.();
     generation++;
     screen.getAnimations({ subtree: true }).forEach(a => a.cancel());
     screen.hidden = true;
@@ -31,7 +41,8 @@ window.createDesktopAuth = function (modal) {
     root.classList.remove('desktop-auth-transition');
   }
   async function animate(el, frames, duration) {
-    const animation = el.animate(frames, { duration: reduced.matches ? 100 : duration, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' });
+    if (reduced.matches) return;
+    const animation = el.animate(frames, { duration, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' });
     try { await animation.finished; } catch (_) { /* Cancelled by sign-out. */ }
     animation.cancel();
   }
@@ -56,10 +67,11 @@ window.createDesktopAuth = function (modal) {
       const title = screen.querySelector('h1');
       title.textContent = first ? 'Bienvenue' : 'Bon retour';
       // Leave the success message readable before covering the form.
-      await new Promise(resolve => setTimeout(resolve, reduced.matches ? 250 : 650));
+      await pause(reduced.matches ? 250 : 650);
       if (!active()) return true;
       const content = screen.firstElementChild;
       content.style.opacity = '0';
+      screen.style.pointerEvents = '';
       screen.hidden = false;
       await animate(screen, [{ opacity: 0 }, { opacity: 1 }], 600);
       if (!active()) return true;
@@ -69,20 +81,22 @@ window.createDesktopAuth = function (modal) {
         ready
       ]);
       if (!active()) return true;
-      await new Promise(resolve => setTimeout(resolve, reduced.matches ? 300 : 850));
+      await pause(reduced.matches ? 300 : 850);
       if (!active()) return true;
       showPage('overview');
       root.classList.remove('desktop-auth-transition');
       modal.classList.remove('show');
       document.body.style.overflow = '';
-      await animate(screen, [{ opacity: 1 }, { opacity: 0 }], 700);
-      if (!active()) return true;
-      screen.hidden = true;
+      screen.style.pointerEvents = 'none';
       app.inert = false;
-      running = false;
       const overview = document.getElementById('page-overview');
       overview.tabIndex = -1;
       overview.focus({ preventScroll: true });
+      enterWorkspace(overview, 'dashboard');
+      await animate(screen, [{ opacity: 1 }, { opacity: 0 }], 480);
+      if (!active()) return true;
+      screen.hidden = true;
+      running = false;
       if (window.checkEvolutionMonthlyReminder) window.checkEvolutionMonthlyReminder();
       return true;
     }

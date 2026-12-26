@@ -107,3 +107,22 @@ const resetWorkspaceScroll = (() => {
     measure();
   };
 })();
+
+// L’entrée appartient à la révélation de la session, même si la page était déjà active.
+const workspaceAnimations = new Set();
+const quietWorkspace = matchMedia('(prefers-reduced-motion: reduce)');
+function cancelWorkspaceMotion() {
+  workspaceAnimations.forEach(animation => animation.cancel());
+  workspaceAnimations.clear();
+}
+quietWorkspace.addEventListener('change', cancelWorkspaceMotion);
+function enterWorkspace(page, kind) {
+  cancelWorkspaceMotion();
+  if (!page || quietWorkspace.matches || isMobileView() || !page.animate) return;
+  const animation = page.animate([
+    { opacity: .15, transform: 'translateY(12px)' },
+    { opacity: 1, transform: 'none' }
+  ], { duration: 820, easing: 'cubic-bezier(.22,1,.36,1)', id: kind });
+  workspaceAnimations.add(animation);
+  animation.onfinish = animation.oncancel = () => workspaceAnimations.delete(animation);
+}
