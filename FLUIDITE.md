@@ -19,3 +19,7 @@ Variables de mouvement partagées, cascade bornée, annulation à la navigation 
 ## 3 · Dessiner dans les conteneurs prêts
 
 Suppression du rendu différé. Chart.js est appelé dans la navigation une fois la page active, ou par ResizeObserver si le cadre est momentanément sans taille. Arrêt des tracés masqués, conservation des modèles, libération à la déconnexion, regroupement des redimensionnements et protection du premier tracé contre les mises à jour secondaires identiques. Chromium a vérifié cinq sessions distinctes et les sept pages sans rechargement. À chaque passage, 13 instances distinctes après le parcours, 0 après la sortie. Largeur et hauteur positives au retour de showPage sur chaque graphique visible. Contrôle du chargement interrompu, de la restauration et d’un conteneur temporairement masqué. Suites stabilisation et thèmes réussies.
+
+## 4 · Adapter le simulateur au cadre disponible
+
+Deux colonnes suivant la largeur du contenu, hauteur flexible issue du viewport, du bandeau et de l’en-tête mesurés. Graphique de 230 px minimum dans cette disposition. Les petits cadres repassent en sections dans le flux. Sélection et contribution préservées sur actualisation secondaire. Le pas de la contribution passe de dix à une unité pour que le montant affiché soit réellement simulé. Formules intactes. Tests Chromium et WebKit sur 11 dimensions, trois échelles et deux états du bandeau. À 1366 × 768 le tracé finit à 656 et le résultat à 740.

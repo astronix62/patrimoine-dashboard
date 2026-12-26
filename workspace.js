@@ -46,12 +46,14 @@ const resetWorkspaceScroll = (() => {
       if(root.style.getPropertyValue('--workspace-height')!==height)root.style.setProperty('--workspace-height',height);
     }else root.style.removeProperty('--workspace-height');
     // La hauteur effective peut différer de la consigne CSS pendant le zoom.
-    // Seule la colonne consomme cette mesure, sans boucle avec l’en-tête.
+    // La colonne et la simulation consomment la même mesure.
     if(active()){
       const occupied=header.getBoundingClientRect().height+'px';
-      if(sidebar.style.getPropertyValue('--occupied-header')!==occupied)sidebar.style.setProperty('--occupied-header',occupied);
-    }else sidebar.style.removeProperty('--occupied-header');
-    sessionHeight = active() ? session.getBoundingClientRect().height : 0;
+      if(root.style.getPropertyValue('--occupied-header')!==occupied)root.style.setProperty('--occupied-header',occupied);
+    }else root.style.removeProperty('--occupied-header');
+    const height = active() ? session.getBoundingClientRect().height : 0;
+    if (height !== sessionHeight) root.style.setProperty('--session-height',height+'px');
+    sessionHeight = height;
     updateSidebar();
     revealFocus();
   }

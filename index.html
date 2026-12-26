@@ -6124,34 +6124,39 @@
           <div class="grid-3eq" id="projSummary"></div>
           </div>
           <div id="projObjectifsPanel" style="display:none">
-            <div class="panel" style="margin-bottom:10px">
-              <div class="panel-header">
-                <div class="panel-title">SIMULATEUR D'OBJECTIFS</div>
-                <select class="panel-action" id="goalSimSelect" onchange="renderGoalSimulator()"></select>
-              </div>
-              <label id="goalDuration" hidden>Horizon indicatif sans échéance (mois)
-                <input class="form-input" type="number" id="durationMonths" value="60" min="1" max="600" onchange="renderGoalSimulator()">
-              </label>
-              <div class="goal-sim-info" id="goalSimInfo"></div>
-              <div class="proj-controls">
-                <div class="proj-ctrl-title">CONTRIBUTION MENSUELLE</div>
-                <div class="proj-sliders">
-                  <div class="slider-group">
-                    <div class="slider-label">Épargne mensuelle</div>
-                    <div class="slider-value"><span id="goalSimEpargneVal">0</span> <span class="currency-unit">€</span>/mois</div>
-                    <input type="range" min="0" max="3000" step="10" value="0" id="goalSimEpargneRange" oninput="onGoalSimChange()">
-                    <input type="number" class="form-input" id="goalSimEpargneInput" value="0" oninput="onGoalSimInputChange('epargne')" style="margin-top:4px">
-                  </div>
-                  <div class="slider-group">
-                    <div class="slider-label">Rendement annuel</div>
-                    <div class="slider-value"><span id="goalSimRendVal">3.0</span>%</div>
-                    <input type="range" min="0" max="15" step="0.5" value="3" id="goalSimRendRange" oninput="onGoalSimChange()">
-                    <input type="number" class="form-input" id="goalSimRendInput" value="3" min="0" max="15" step="0.5" oninput="onGoalSimInputChange('rend')" style="margin-top:4px">
+            <div class="panel goal-layout">
+              <div class="goal-form">
+                <div class="panel-header">
+                  <label class="panel-title" for="goalSimSelect">SIMULATEUR D'OBJECTIFS</label>
+                  <select class="panel-action" id="goalSimSelect" onchange="renderGoalSimulator()"></select>
+                </div>
+                <label id="goalDuration" hidden>Horizon indicatif sans échéance (mois)
+                  <input class="form-input" type="number" id="durationMonths" value="60" min="1" max="600" onchange="renderGoalSimulator()">
+                </label>
+                <div class="goal-sim-info" id="goalSimInfo"></div>
+                <div class="proj-controls">
+                  <div class="proj-ctrl-title">CONTRIBUTION MENSUELLE</div>
+                  <div class="proj-sliders">
+                    <div class="slider-group">
+                      <label class="slider-label" for="goalSimEpargneInput">Épargne mensuelle</label>
+                      <div class="slider-value"><span id="goalSimEpargneVal">0</span> <span class="currency-unit">€</span>/mois</div>
+                      <input type="range" min="0" max="3000" step="1" value="0" id="goalSimEpargneRange" aria-label="Épargne mensuelle" oninput="onGoalSimChange()">
+                      <input type="number" class="form-input" id="goalSimEpargneInput" value="0" min="0" max="3000" step="1" oninput="onGoalSimInputChange('epargne')" style="margin-top:4px">
+                    </div>
+                    <div class="slider-group">
+                      <label class="slider-label" for="goalSimRendInput">Rendement annuel</label>
+                      <div class="slider-value"><span id="goalSimRendVal">3.0</span>%</div>
+                      <input type="range" min="0" max="15" step="0.5" value="3" id="goalSimRendRange" aria-label="Rendement annuel en pourcentage" oninput="onGoalSimChange()">
+                      <input type="number" class="form-input" id="goalSimRendInput" value="3" min="0" max="15" step="0.5" oninput="onGoalSimInputChange('rend')" style="margin-top:4px">
+                    </div>
                   </div>
                 </div>
               </div>
-              <div class="chart-wrap h260"><canvas id="goalSimChart"></canvas></div>
-              <div class="goal-sim-result" id="goalSimResult"></div>
+              <div class="goal-outcome">
+                <div class="panel-title goal-chart-title">TRAJECTOIRE SIMULÉE</div>
+                <div class="chart-wrap h260"><canvas id="goalSimChart" role="img" aria-label="Projection du capital et montant cible"></canvas></div>
+                <div class="goal-sim-result" id="goalSimResult"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -7890,9 +7895,13 @@
           const sim=document.getElementById('goalSimSelect');
           sim.replaceChildren();
           sim.removeAttribute('data-sig');
+          delete sim.dataset.scenario;
           for (const input of document.querySelectorAll('#page-projection input')) input.value = input.defaultValue;
           setProjectionPanel('patrimoine');
-          document.getElementById('durationMonths').value='60';
+          for (const range of document.querySelectorAll('#page-projection input[type=range]')) {
+            document.getElementById(range.id.replace('Range','Val')).textContent =
+              range.id.includes('Rend') ? Number(range.value).toFixed(1) : range.value;
+          }
           const search=document.getElementById('ipTxSearch');
           if(search){search.value='';search.dispatchEvent(new Event('input'))}
           document.body.style.overflow='';
@@ -14006,7 +14015,8 @@
           // une chaîne : on compare donc avec String() pour ne pas échouer quand
           // l'id en mémoire est un nombre (id Supabase) — c'était la cause du bug
           // « la sélection ne change rien ».
-          const sig = objs.map(o => o.id + ':' + (o.name || '') + ':' + o.target).join('|');
+          const desired = sel.value;
+          const sig = JSON.stringify([getCurrency().symbol,objs.map(o => [o.id,o.name,o.target])]);
           if (sel.getAttribute('data-sig') !== sig) {
             sel.innerHTML = objs.length
               ? objs.map(o => `<option value="${o.id}">${escapeHtml(o.name || 'Objectif')} — ${fmt(o.target)}</option>`).join('')
@@ -14014,18 +14024,19 @@
             sel.setAttribute('data-sig', sig);
           }
           if (objs.length) {
-            const desired = sel.value;
             const valid = objs.find(o => String(o.id) === String(desired));
             sel.value = valid ? desired : (objs.find(o => o.isMain) || objs[0]).id;
           }
         }
         const obj = currentGoalSimObjective();
         document.getElementById('goalDuration').hidden=!obj||!!obj.date;
+        document.getElementById('projObjectifsPanel').classList.toggle('goal-empty', !obj);
         if (!obj) {
           const info = document.getElementById('goalSimInfo');
           if (info) info.innerHTML = '<div class="health-empty">Ajoutez un objectif dans l\'onglet « Objectifs » pour utiliser le simulateur.</div>';
           const res = document.getElementById('goalSimResult');
           if (res) res.innerHTML = '';
+          delete sel.dataset.scenario;
           dc('goalSimChart');
           return;
         }
@@ -14036,9 +14047,13 @@
         const contrib = Math.min(3000, Math.max(0, Math.round(required)));
         const eRange = document.getElementById('goalSimEpargneRange');
         const eInput = document.getElementById('goalSimEpargneInput');
-        if (eRange) eRange.value = contrib;
-        if (eInput) eInput.value = contrib;
-        document.getElementById('goalSimEpargneVal').textContent = contrib;
+        const scenario = JSON.stringify([obj.id,obj.target,obj.current,months]);
+        if (scenario !== sel.dataset.scenario) {
+          sel.dataset.scenario = scenario;
+          eRange.value = contrib;
+          eInput.value = eRange.value;
+          document.getElementById('goalSimEpargneVal').textContent = eRange.value;
+        }
         updateRangeFill(document.getElementById('goalSimEpargneRange'));
         updateRangeFill(document.getElementById('goalSimRendRange'));
         // Panneau d'info
@@ -14105,22 +14120,19 @@
       }
 
       function onGoalSimInputChange(field) {
-        if (field === 'epargne') {
-          const raw = parseFloat(document.getElementById('goalSimEpargneInput').value);
-          const v = Number.isFinite(raw) ? Math.min(3000, Math.max(0, raw)) : 0;
-          document.getElementById('goalSimEpargneRange').value = v;
-          document.getElementById('goalSimEpargneVal').textContent = v;
-          updateRangeFill(document.getElementById('goalSimEpargneRange'));
-        }
-        if (field === 'rend') {
-          const raw = parseFloat(document.getElementById('goalSimRendInput').value);
-          const v = Number.isFinite(raw) ? Math.min(15, Math.max(0, raw)) : 0;
-          document.getElementById('goalSimRendRange').value = v;
-          document.getElementById('goalSimRendVal').textContent = v.toFixed(1);
-          updateRangeFill(document.getElementById('goalSimRendRange'));
-        }
+        const key = field === 'epargne' ? 'goalSimEpargne' : 'goalSimRend';
+        const input = document.getElementById(key+'Input');
+        if (input.value === '') return;
+        const range = document.getElementById(key+'Range');
+        range.value = input.value;
+        document.getElementById(key+'Val').textContent =
+          field === 'epargne' ? range.value : Number(range.value).toFixed(1);
+        updateRangeFill(range);
         updateGoalSimChart();
       }
+      document.querySelectorAll('#projObjectifsPanel .slider-group input[type=number]').forEach(input => {
+        input.addEventListener('blur', onGoalSimChange);
+      });
 
       function updateGoalSimChart() {
         const canvas = document.getElementById('goalSimChart');
@@ -14143,6 +14155,7 @@
             data.push(Math.round(amount));
           }
         }
+        const labelSize = isMobileView() ? 9 : 12;
         plot(canvas, {
           type: 'line',
           data: {
@@ -14155,12 +14168,12 @@
           options: {
             responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
             plugins: {
-              legend: { labels: { color: chartSecondary, font: { size: 10 }, boxWidth: 20 } },
+              legend: { labels: { color: chartSecondary, font: { size: labelSize + 1 }, boxWidth: 20 } },
               tooltip: { backgroundColor: '#1C1C1C', borderColor: '#2A2A2A', borderWidth: 1, callbacks: { label: c => ' ' + c.dataset.label + ' : ' + fmt(c.raw) } }
             },
             scales: {
-              x: { ticks: { color: chartInk, font: { size: 9 } }, grid: { color: 'rgba(255,255,255,0.03)' } },
-              y: { ticks: { color: chartInk, font: { size: 9 }, callback: compactMoney }, grid: { color: 'rgba(255,255,255,0.03)' } }
+              x: { ticks: { color: chartInk, font: { size: labelSize } }, grid: { color: 'rgba(255,255,255,0.03)' } },
+              y: { ticks: { color: chartInk, font: { size: labelSize }, callback: compactMoney }, grid: { color: 'rgba(255,255,255,0.03)' } }
             }
           }
         });
