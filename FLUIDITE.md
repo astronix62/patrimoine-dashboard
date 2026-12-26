@@ -23,3 +23,7 @@ Suppression du rendu différé. Chart.js est appelé dans la navigation une fois
 ## 4 · Adapter le simulateur au cadre disponible
 
 Deux colonnes suivant la largeur du contenu, hauteur flexible issue du viewport, du bandeau et de l’en-tête mesurés. Graphique de 230 px minimum dans cette disposition. Les petits cadres repassent en sections dans le flux. Sélection et contribution préservées sur actualisation secondaire. Le pas de la contribution passe de dix à une unité pour que le montant affiché soit réellement simulé. Formules intactes. Tests Chromium et WebKit sur 11 dimensions, trois échelles et deux états du bandeau. À 1366 × 768 le tracé finit à 656 et le résultat à 740.
+
+## 5 · Vérifier les pages et fenêtres, corriger les espaces résiduels
+
+Sept pages et 23 fenêtres ouvertes sans soumission. À 1093 × 614 la page Paramètres dépassait de 3 px. Les lignes sont adaptées aux fenêtres courtes et la transition redondante des onglets a été retirée. La projection classique utilise aussi les deux colonnes lorsque son contenu tient en largeur. À 1024 × 600, le dernier contrôle ciblé confirme la suppression des 2 px superflus. Les pages longues restent défilables. Santé financière ne présente pas de défilement résiduel avec la fixture. Purge en mémoire des aperçus CSV, champs de relevés et listes de comptes au changement de session. Vérification du premier défilement et du clavier par workspace.

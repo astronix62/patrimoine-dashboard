@@ -7889,7 +7889,11 @@
           document.getElementById('toastContainer').replaceChildren();
           for(const id of ['analyseTable','analyseStats','flowNote','ipMonthsList','ipAccList','ipTxList',
             'evoStats','evoSeriesToggles','projSummary','projLegend','goalSimInfo','goalSimResult',
-            'insightsModalList','historyAccountFields','editHistoryAccountFields','reconcileBody','importSummary']){
+            'insightsModalList','histAccountFields','editHistAccountFields','histTotalPreview','editHistTotalPreview',
+            'editBanqueList','editLivretList','editEspecesList','editRepartitionList','reconcileBody','selectMonthList',
+            'txAccount','editTxAccount','objAccountSelect','editObjAccountSelect','objAccountStatus','editObjAccountStatus',
+            'importPreviewBody','importPreviewCount','importStep1Error','importStep2Info','importStep3Summary',
+            'importStep3Info','importStep3Error','ipActTitle','ipActSub','ipActList']){
             document.getElementById(id)?.replaceChildren();
           }
           const sim=document.getElementById('goalSimSelect');
@@ -7905,7 +7909,11 @@
           const search=document.getElementById('ipTxSearch');
           if(search){search.value='';search.dispatchEvent(new Event('input'))}
           document.body.style.overflow='';
+          document.body.classList.remove('obj-dragging');
           window._widgetReturn = null;
+          objDndCleanup();
+          clearTimeout(objDndDropTimer);
+          objDndSuppressClickUntil = 0;
           _importState = null;
           resetExpenseTool();
         }
@@ -13507,7 +13515,9 @@
         s.card.style.transform = '';
         const layoutTop = s.card.getBoundingClientRect().top;
         const delta = Math.round(visualTop - layoutTop);
+        const generation = sessionGeneration;
         requestAnimationFrame(() => {
+          if (generation !== sessionGeneration) return;
           s.card.style.transition = 'none';
           s.card.style.transform = delta ? 'translateY(' + delta + 'px) scale(1.03)' : '';
           void s.card.offsetWidth; // reflow : mémorise la position de départ
@@ -14821,7 +14831,7 @@
           document.body.style.overflow = '';
         }
         if (window.checkEvolutionMonthlyReminder) {
-          setTimeout(window.checkEvolutionMonthlyReminder, 120);
+          window.checkEvolutionMonthlyReminder();
         }
       }
 
@@ -15242,7 +15252,9 @@
         window.ipGo = function (id) { ipCloseMenu(); showPage(id); };
         window.ipAct = function (name) {
           ipCloseMenu();
+          const generation = sessionGeneration;
           setTimeout(function () {
+            if (generation !== sessionGeneration) return;
             if (name === 'import') openImportCsvModal();
             else if (name === 'reconcile') openReconcile();
             else if (name === 'export') exportCSV();

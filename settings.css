@@ -77,13 +77,13 @@
   .preferences .settings-actions .btn { flex:1 1 100% }
   .preferences .settings-row :is(.btn,.btn-delete-account) { width:100% }
 }
-@media (prefers-reduced-motion:no-preference) {
+@media (max-width:768px) and (prefers-reduced-motion:no-preference) {
   .preferences .settings-section:not([hidden]) { animation:change-category var(--transition) var(--ease) }
   @keyframes change-category { from { opacity:.55; transform:translateY(3px) } }
 }
 
 @media (min-width:769px) and (max-height:720px) {
   #page-parametres .page-header { margin-top:0 }
-  .preferences .settings-row { padding-block:10px }
+  .preferences .settings-row { padding-block:clamp(7px,1.35dvh,10px) }
   .settings-tabs button { padding-block:10px }
 }
