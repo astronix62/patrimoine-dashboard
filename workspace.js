@@ -116,13 +116,30 @@ function cancelWorkspaceMotion() {
   workspaceAnimations.clear();
 }
 quietWorkspace.addEventListener('change', cancelWorkspaceMotion);
-function enterWorkspace(page, kind) {
+const motionStyle = getComputedStyle(document.documentElement);
+function enterWorkspace(page, kind = 'page') {
   cancelWorkspaceMotion();
   if (!page || quietWorkspace.matches || isMobileView() || !page.animate) return;
-  const animation = page.animate([
-    { opacity: .15, transform: 'translateY(12px)' },
-    { opacity: 1, transform: 'none' }
-  ], { duration: 820, easing: 'cubic-bezier(.22,1,.36,1)', id: kind });
-  workspaceAnimations.add(animation);
-  animation.onfinish = animation.oncancel = () => workspaceAnimations.delete(animation);
+  const token = key => motionStyle.getPropertyValue('--' + key).trim();
+  const ms = key => parseFloat(token(key));
+  const easing = token('ease');
+  function play(el, frames, duration, delay = 0) {
+    const animation = el.animate(frames, { duration, delay, easing, fill:'backwards', id:kind });
+    workspaceAnimations.add(animation);
+    animation.onfinish = animation.oncancel = () => workspaceAnimations.delete(animation);
+  }
+  const session = kind === 'dashboard';
+  // Le conteneur conserve sa géométrie pour le focus, le scroll et Chart.js.
+  play(page, [{opacity:session ? .12 : .52}, {opacity:1}],
+    ms(session ? 'session-entry' : kind === 'page' ? 'page-entry' : 'entrance'));
+  if (kind === 'section') return;
+  const rise = token('rise'), duration = ms('entrance'), step = ms('stagger');
+  const widgets = page.querySelectorAll('.kpi-card, .panel, .preferences');
+  let index = 0;
+  for (const widget of widgets) {
+    if (widget.closest('[hidden], [style*="display: none"], [style*="display:none"]')) continue;
+    play(widget, [{opacity:.62,transform:'translateY('+rise+')'}, {opacity:1,transform:'none'}],
+      duration, (session ? 110 : 0) + Math.min(index++,4)*step);
+    if (index === 10) break;
+  }
 }

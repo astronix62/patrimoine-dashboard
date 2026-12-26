@@ -3,6 +3,16 @@
 .modal { overscroll-behavior: contain; scroll-padding-block: 16px }
 @media (min-width:769px) {
   html:not(.is-mobile) {
+    --quick:190ms;
+    --entrance:420ms;
+    --exit:350ms;
+    --ease-out:cubic-bezier(.4,0,1,1);
+    --ease-switch:cubic-bezier(.65,0,.35,1);
+    --page-entry:540ms;
+    --session-entry:820ms;
+    --chart-entry:940ms;
+    --stagger:45ms;
+    --rise:8px;
     /* L’en-tête et la colonne se redimensionnent dans la même passe CSS. */
     --header-height:clamp(56px,calc(var(--workspace-height,100vh) * .066),72px);
     scroll-padding-top: calc(var(--header-height) + 10px);
@@ -267,8 +277,13 @@ html:has(.modal-overlay.show) { overflow:hidden }
     #projPatrimoinePanel .slider-group { row-gap:2px }
   }
   @media (prefers-reduced-motion:no-preference) {
-    .content .page.active { animation:enter-page var(--transition) var(--ease) }
-    @keyframes enter-page { from { opacity:.35; transform:translateY(4px) } }
+    #loadStatus:not([hidden]), .toast, .modal-overlay.show:not(.closing) {
+      animation:fade-in var(--transition) var(--ease)
+    }
+    @keyframes fade-in { from { opacity:.15 } }
+    .theme-card, .proj-type-tab, .preferences [role=tab] {
+      transition:color var(--quick) var(--ease-switch),background-color var(--transition) var(--ease-switch),border-color var(--quick) var(--ease-switch)
+    }
   }
 }
 @media (max-width:480px) {

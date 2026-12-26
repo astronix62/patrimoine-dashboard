@@ -2118,8 +2118,8 @@
     }
 
     /* Animation de fermeture (douce, amortie) */
-    .modal-overlay.closing { animation: overlayOut 0.24s cubic-bezier(0.4, 0, 1, 1) forwards; }
-    .modal-overlay.closing .modal { animation: modalOut 0.24s cubic-bezier(0.4, 0, 1, 1) forwards; }
+    .modal-overlay.closing { animation: overlayOut var(--exit,240ms) var(--ease-out,cubic-bezier(.4,0,1,1)) forwards; }
+    .modal-overlay.closing .modal { animation: modalOut var(--exit,240ms) var(--ease-out,cubic-bezier(.4,0,1,1)) forwards; }
     @keyframes overlayOut {
       from { opacity: 1; }
       to   { opacity: 0; }
@@ -7874,13 +7874,14 @@
           window.ipCloseMenu?.();
           closeMobileSidebar();
           document.querySelectorAll('.modal-overlay').forEach(el => {
-            clearTimeout(el.closeTimer);
+            el.closeToken = null;
             el.opener = null;
             el.classList.remove('show', 'closing');
             el.querySelectorAll('input, textarea').forEach(input => {
               if (input.type !== 'range') input.value = input.defaultValue;
             });
           });
+          document.querySelectorAll('#toastContainer .toast').forEach(t => clearTimeout(t.dismiss));
           document.getElementById('toastContainer').replaceChildren();
           for(const id of ['analyseTable','analyseStats','flowNote','ipMonthsList','ipAccList','ipTxList',
             'evoStats','evoSeriesToggles','projSummary','projLegend','goalSimInfo','goalSimResult',
@@ -8146,7 +8147,11 @@
         t.setAttribute('role', type === 'error' ? 'alert' : 'status');
         t.innerHTML = uiIcon(type === 'error' ? 'triangle-alert' : type === 'success' ? 'circle-check' : 'info');
         t.append(document.createTextNode(msg)); c.appendChild(t);
-        setTimeout(() => { t.style.animation = 'slideOut 0.3s ease forwards'; setTimeout(() => t.remove(), 300) }, 2500);
+        t.dismiss = setTimeout(async () => {
+          t.style.animation = 'slideOut var(--exit,300ms) var(--ease-out,ease) forwards';
+          await Promise.allSettled(t.getAnimations().map(a => a.finished));
+          t.remove();
+        }, 2500);
       }
       function openModal(id) {
         const writes=['addAccount','editAccount','addTx','editTx','addHistorique','editHistorique','addObjectif','editObjectif','editRepartition'];
@@ -8205,7 +8210,7 @@
         }
         const overlay = document.getElementById('modal-' + id);
         if (!overlay) return;
-        clearTimeout(overlay.closeTimer);
+        overlay.closeToken = null;
         overlay.classList.remove('closing');
         overlay.classList.add('show');
         // Réinitialise la position de défilement de la fenêtre.
@@ -8239,17 +8244,19 @@
           window._widgetReturn = null;
           openModal(back);
         }
-        // Laisse jouer l'animation de fermeture avant de masquer la fenêtre.
-        clearTimeout(overlay.closeTimer);
-        overlay.closeTimer = setTimeout(() => {
+        // Seule la fermeture courante peut masquer la fenêtre ou rendre le focus.
+        const token = overlay.closeToken = {};
+        const exits = overlay.getAnimations({subtree:true})
+          .filter(a => ['overlayOut','modalOut'].includes(a.animationName));
+        Promise.allSettled(exits.map(a => a.finished)).then(() => {
+          if (overlay.closeToken !== token) return;
+          overlay.closeToken = null;
           overlay.classList.remove('show', 'closing');
           if (overlay.contains(document.activeElement) && !document.querySelector('.modal-overlay.show')) {
             overlay.opener?.focus({preventScroll:true});
           }
-        }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 240);
-        if (window.checkEvolutionMonthlyReminder) {
-          setTimeout(window.checkEvolutionMonthlyReminder, 260);
-        }
+          window.checkEvolutionMonthlyReminder?.();
+        });
       }
       // Noms accessibles et navigation clavier des boîtes de dialogue.
       document.addEventListener('keydown', event => {
@@ -8338,7 +8345,8 @@
         if (!fromHistory && history.state?.page !== id) {
           history.pushState({page:id}, '', '#' + id);
         }
-        if (!el.classList.contains('active')) {
+        const changed = !el.classList.contains('active');
+        if (changed) {
           cancelWorkspaceMotion();
           resetWorkspaceScroll();
         }
@@ -8357,6 +8365,7 @@
 
         dataLoad.paint();
         resizePlots();
+        if (changed && currentUserId) enterWorkspace(el);
         // Sur mobile : ferme la sidebar après navigation et scrolle en haut
         if (isMobileView()) {
           closeMobileSidebar();
@@ -13977,6 +13986,7 @@
       function switchProjType(type) {
         if (type === projType) return;
         setProjectionPanel(type);
+        enterWorkspace(document.getElementById(type === 'objectifs' ? 'projObjectifsPanel' : 'projPatrimoinePanel'), 'section');
         resizePlots();
         if (type === 'objectifs') renderGoalSimulator();
         else updateProjChart();

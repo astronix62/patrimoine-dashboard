@@ -16,6 +16,7 @@ const settingsUI = (() => {
   };
 
   function show(index, focus = false) {
+    const changed = sections[index].hidden;
     tabs.forEach((tab,i) => {
       const current = i === index;
       tab.tabIndex = current ? 0 : -1;
@@ -24,6 +25,7 @@ const settingsUI = (() => {
     });
     selector.selectedIndex = index;
     if (focus) tabs[index].focus();
+    if (changed && sections[index].closest('.page.active') && currentUserId) enterWorkspace(sections[index], 'section');
   }
   selector.addEventListener('change', () => show(selector.selectedIndex));
   tabs.forEach((tab,i) => {

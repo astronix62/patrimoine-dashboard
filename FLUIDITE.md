@@ -11,3 +11,7 @@ Points de contrôle dans index.html (authentification, rendu, navigation et simu
 ## 1 · Rejouer l’entrée à la révélation de la session
 
 L’accueil et les lectures démarrent en parallèle. Sortie interactive dès le fondu, entrée explicite du tableau, contrôles de génération sur les retours asynchrones et remise à zéro des panneaux, champs de simulation et animations. Suppression des attentes de chargement et du rappel différé, le rappel suit désormais les événements réels. Tests Chromium desktop-auth et session réussis, y compris interruption, inscription, récupération, réduction des animations, latence à 800 ms et bibliothèque graphique absente. Contrôles assets réussis.
+
+## 2 · Unifier les transitions et leur interruption
+
+Variables de mouvement partagées, cascade bornée, annulation à la navigation et à la réduction de mouvement. Fermeture des fenêtres liée à la fin effective de leur animation et protégée contre une réouverture. Les listes natives gardent le comportement du système. Tests motion et signature Chromium réussis, y compris réouverture immédiate, navigation, clavier, bureau et deux modes mobiles.
