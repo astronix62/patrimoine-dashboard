@@ -7863,11 +7863,10 @@
         const wasLoggedIn = currentUserId != null;
         currentUserId = null;
         sessionGeneration++;
-        clearTimeout(deferredPageRender);
         cancelWorkspaceMotion();
         dataLoad.reset();
         movementGuard.reset();
-        Object.keys(charts).forEach(dc);
+        resetPlots();
         settingsUI.reset();
         if (wasLoggedIn) {
           window.ipCloseActions?.();
@@ -7943,22 +7942,8 @@
       }
 
 
-      // Interface iPhone v2 : pas d'animation de tracé à chaque rafraîchissement
-      // (les graphiques sont recréés à chaque rendu : l'animation répétée
-      // saccade sur iPhone et n'apporte rien).
-      if (window.Chart) {
-        const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-        const animate = () => {
-          Chart.defaults.animation = reduced.matches || document.documentElement.classList.contains('iphone-v2')
-            ? false : { duration: 280, easing: 'easeOutCubic' };
-          if (reduced.matches) Object.values(Chart.instances).forEach(chart => {
-            chart.stop();
-            chart.update('none');
-          });
-        };
-        animate();
-        reduced.addEventListener('change', animate);
-      }
+      // Reste actif même après une réinstallation de la bibliothèque.
+      quietWorkspace.addEventListener('change', configurePlotMotion);
 
       // Couleurs de départ pour les graphiques.
       const themeStyle = getComputedStyle(document.documentElement);
@@ -7966,6 +7951,7 @@
       const chartAccent = themeStyle.getPropertyValue('--accent').trim();
       const chartSecondary = themeStyle.getPropertyValue('--ink-secondary').trim();
       let charts = {};
+      configurePlotMotion();
 
       // ======================== DEVISE : symbole et locale ========================
       // Table de correspondance entre code devise → symbole + format
@@ -8338,7 +8324,6 @@
 
       // Le navigateur gère les boutons Précédent et Suivant.
       history.replaceState({ ...history.state, page:'overview' }, '');
-      let deferredPageRender;
       function showPage(id, fromHistory = false) {
         const el = document.getElementById('page-' + id);
         if (!el?.classList.contains('page')) return false;
@@ -8350,7 +8335,6 @@
           cancelWorkspaceMotion();
           resetWorkspaceScroll();
         }
-        clearTimeout(deferredPageRender);
         document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p === el));
         document.querySelectorAll('[data-nav]').forEach(tab => {
           const active = tab.dataset.nav === id;
@@ -8358,11 +8342,10 @@
           if (active) tab.setAttribute('aria-current', 'page');
           else tab.removeAttribute('aria-current');
         });
-        const renders = { overview: renderOverview, comptes: renderComptes, objectifs: renderObjectifs, parametres: renderParametres };
-        const tRenders = { evolution: renderEvolution, analyse: renderAnalyse, projection: renderProjection };
-        if (renders[id]) renders[id]();
-        if (tRenders[id]) deferredPageRender = setTimeout(()=>{tRenders[id]();dataLoad.paint()},40);
-
+        const renders = { overview: renderOverview, comptes: renderComptes, objectifs: renderObjectifs,
+          parametres: renderParametres, evolution: renderEvolution, analyse: renderAnalyse, projection: renderProjection };
+        if (changed) suspendHiddenPlots();
+        renders[id]?.();
         dataLoad.paint();
         resizePlots();
         if (changed && currentUserId) enterWorkspace(el);
@@ -13852,8 +13835,8 @@
 
       // ======================== PROJECTION ========================
       function renderProjection() {
-        updateProjChart();
         if (projType === 'objectifs') renderGoalSimulator();
+        else updateProjChart();
         updateAllRangeFills();
       }
 
@@ -13986,6 +13969,7 @@
       function switchProjType(type) {
         if (type === projType) return;
         setProjectionPanel(type);
+        suspendHiddenPlots();
         enterWorkspace(document.getElementById(type === 'objectifs' ? 'projObjectifsPanel' : 'projPatrimoinePanel'), 'section');
         resizePlots();
         if (type === 'objectifs') renderGoalSimulator();

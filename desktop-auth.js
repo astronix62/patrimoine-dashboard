@@ -83,10 +83,10 @@ window.createDesktopAuth = function (modal) {
       if (!active()) return true;
       await pause(reduced.matches ? 300 : 850);
       if (!active()) return true;
-      showPage('overview');
       root.classList.remove('desktop-auth-transition');
       modal.classList.remove('show');
       document.body.style.overflow = '';
+      showPage('overview');
       screen.style.pointerEvents = 'none';
       app.inert = false;
       const overview = document.getElementById('page-overview');

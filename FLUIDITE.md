@@ -15,3 +15,7 @@ L’accueil et les lectures démarrent en parallèle. Sortie interactive dès le
 ## 2 · Unifier les transitions et leur interruption
 
 Variables de mouvement partagées, cascade bornée, annulation à la navigation et à la réduction de mouvement. Fermeture des fenêtres liée à la fin effective de leur animation et protégée contre une réouverture. Les listes natives gardent le comportement du système. Tests motion et signature Chromium réussis, y compris réouverture immédiate, navigation, clavier, bureau et deux modes mobiles.
+
+## 3 · Dessiner dans les conteneurs prêts
+
+Suppression du rendu différé. Chart.js est appelé dans la navigation une fois la page active, ou par ResizeObserver si le cadre est momentanément sans taille. Arrêt des tracés masqués, conservation des modèles, libération à la déconnexion, regroupement des redimensionnements et protection du premier tracé contre les mises à jour secondaires identiques. Chromium a vérifié cinq sessions distinctes et les sept pages sans rechargement. À chaque passage, 13 instances distinctes après le parcours, 0 après la sortie. Largeur et hauteur positives au retour de showPage sur chaque graphique visible. Contrôle du chargement interrompu, de la restauration et d’un conteneur temporairement masqué. Suites stabilisation et thèmes réussies.
