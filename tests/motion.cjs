@@ -26,8 +26,11 @@ const assert=require('node:assert/strict');
         const from=getComputedStyle(target).opacity;
         const {duration}=a.effect.getTiming();
         const easing=a.animationName ? getComputedStyle(target).animationTimingFunction : a.effect.getTiming().easing;
-        const started=performance.now();
+        // Le premier échantillon Playwright peut arriver après le début du
+        // mouvement. Utiliser l'origine temporelle du navigateur dans ce cas.
+        const observed=performance.now();
         await a.finished;
+        const started=a.startTime ?? observed;
         return {id:a.id||a.animationName,duration,easing,elapsed:Math.round(performance.now()-started),
           visible:+getComputedStyle(target).opacity,from:+from};
       }
