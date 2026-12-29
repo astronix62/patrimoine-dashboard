@@ -45,7 +45,7 @@ const sizes=[[1366,768],[1024,600],[1280,650],[1440,760],[1440,900],[1536,864],
           });
           if(!m.fit || m.issues.length || (width>=1200&&height>=650&&m.chart[2]>height+1) || bar!==!!m.bar) issues.push({width,height,bar,...m});
           console.log(width,height,zoom,bar,...m.chart,m.end,m.scroll);
-          if(shots && zoom===1 && bar && [1024,1280,1366,1440,1920,2560].includes(width))
+          if(shots && zoom===1 && bar && [1024,1280,1366,1440,1536,1700,1920,2560].includes(width))
             await p.screenshot({path:shots+'/simulateur-'+width+'x'+height+'.png',scale:'css'});
         }
       }

@@ -58,7 +58,13 @@ const resetWorkspaceScroll = (() => {
     revealFocus();
   }
   sidebar.addEventListener('focusin',measure);
-  const sizes = new ResizeObserver(measure);
+  // Un changement de bandeau peut modifier le cadre d’un graphique déjà
+  // observé dans la même passe. Grouper ces écritures hors de cette passe.
+  let measureFrame;
+  const sizes = new ResizeObserver(() => {
+    cancelAnimationFrame(measureFrame);
+    measureFrame = requestAnimationFrame(measure);
+  });
   sizes.observe(session);
   sizes.observe(header);
   desktop.addEventListener('change', measure);

@@ -30,7 +30,7 @@ async function openSession(browser, options={}, device={}) {
     const table=url.pathname.split('/').pop();
     requests.push({method,table,time:Date.now()});
     if(url.pathname.startsWith('/auth/')){
-      if(table==='token')return reply({access_token:'local-fixture',refresh_token:'fixture',expires_in:3600,token_type:'bearer',user});
+      if(table==='token'||(table==='signup'&&user.is_anonymous))return reply({access_token:'local-fixture',refresh_token:'fixture',expires_in:3600,token_type:'bearer',user});
       if(table==='user'){
         if(method==='PUT'){
           if(options.syncFail)return reply({message:'Échec simulé'},403);

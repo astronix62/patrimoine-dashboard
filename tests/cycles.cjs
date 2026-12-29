@@ -27,7 +27,19 @@ const assert=require('node:assert/strict');
           c.canvas.closest('.page:not(.active)')) invalid.push(c.canvas.id);
       }});
     });
-    let instances;
+    // Chromium exposes the same listener lists as the DevTools inspector.
+    const cdp=process.env.TEST_ENGINE==='webkit'?null:await p.context().newCDPSession(p);
+    async function listeners(){
+      const counts=[];
+      for(const expression of ['window','document','document.querySelector(".app")','document.getElementById("loginBox")','document.getElementById("logoutBtn")']){
+        const {result}=await cdp.send('Runtime.evaluate',{expression});
+        const list=await cdp.send('DOMDebugger.getEventListeners',{objectId:result.objectId,depth:0});
+        counts.push(list.listeners.map(e=>e.type).sort());
+        await cdp.send('Runtime.releaseObject',{objectId:result.objectId});
+      }
+      return counts;
+    }
+    let instances,listenerCounts;
     for(let n=1;n<=5;n++){
       user.id=user.id.slice(0,-1)+n;
       data.accounts[0].balance=4500+n;
@@ -69,7 +81,18 @@ const assert=require('node:assert/strict');
       assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.page.active')).opacity),'1');
       assert.equal(requests.filter(r=>r.table==='accounts' && r.method==='GET').length,n);
       assert.deepEqual(errors,[]);
+      await p.evaluate(()=>{
+        openModal('addHistorique');
+        document.getElementById('importPreviewBody').textContent='APERÇU CONFIDENTIEL';
+      });
       await exit();
+      assert(await p.evaluate(()=>!histAccountFields.childElementCount && !importPreviewBody.textContent));
+      if(cdp){
+        const current=await listeners();
+        listenerCounts??=current;
+        assert.deepEqual(current,listenerCounts);
+        console.log('listeners',current.map(a=>a.length));
+      }
     }
     await p.emulateMedia({reducedMotion:'reduce'});
     options.delay.accounts=2200;
@@ -97,6 +120,19 @@ const assert=require('node:assert/strict');
     await p.waitForFunction(()=>charts.evoDetailChart?.width && !waitingPlots.size);
     await exit();
     assert.deepEqual(errors,[]);
+    user.is_anonymous=true;
+    user.email='';
+    await p.click('#demoAccess');
+    await ready();
+    await p.waitForSelector('#modal-demoNotice.show');
+    assert.equal(await p.textContent('#userEmailLabel'),'Visiteur (démo)');
+    assert(await p.locator('.desktop-welcome').isHidden());
+    await p.click('#demoNoticeOk');
+    await p.waitForSelector('#modal-demoNotice',{state:'hidden'});
+    await p.evaluate(()=>deferEvolutionMonthlyReminder());
+    await exit();
+    assert.deepEqual(errors,[]);
+    console.log('PASS démo et avertissement');
     console.log('PASS cinq cycles, navigation immédiate, isolation, chargement interrompu, restauration, conteneur masqué');
   }finally{await b.close()}
 })().catch(err=>{console.error(err);process.exit(1)});

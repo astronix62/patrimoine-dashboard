@@ -83,7 +83,9 @@
   }
 }
 @media (prefers-reduced-motion:reduce) {
-  *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; scroll-behavior:auto !important }
+  /* Une durée globale même minuscule active par défaut « transition-property: all »,
+     y compris sur la visibilité du contenu à la restauration de session. */
+  *,*::before,*::after { animation:none !important; transition:none !important; scroll-behavior:auto !important }
 }
 
 /* Diagnostic : lecture continue sur mobile, trois colonnes sur grand écran. */
@@ -289,9 +291,6 @@ html:has(.modal-overlay.show) { overflow:hidden }
 @media (max-width:480px) {
   .modal .form-row { grid-template-columns:minmax(0,1fr) }
 }
-@media (prefers-reduced-motion:reduce) {
-  *,*::before,*::after { animation-delay:0s !important; transition-delay:0s !important; animation-iteration-count:1 !important }
-}
 
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
 .history-point { position:absolute; width:7px; height:7px; border-radius:50%; transform:translate(-50%,-50%); background:var(--panel-base); border:2px solid var(--accent) }
@@ -389,6 +388,10 @@ button.plot-state { cursor:pointer; color:var(--gold-light) }
    La hauteur minimale du tracé laisse le document défiler sur écran court. */
 .goal-chart-title, .goal-empty :is(.goal-outcome,.proj-controls) { display:none }
 .goal-form, .goal-outcome, #goalSimSelect { min-width:0; max-width:100% }
+.goal-form .panel-header { display:grid; grid-template-columns:minmax(0,1fr); gap:8px }
+/* WebKit peut étendre la largeur défilable jusqu’au dernier caractère
+   de l’option malgré une boîte de sélection déjà correctement dimensionnée. */
+#goalSimSelect { width:100%; white-space:normal; overflow-wrap:anywhere; text-overflow:ellipsis }
 .goal-sim-grid > div, .goal-sim-result { overflow-wrap:anywhere }
 @media (min-width:769px) {
   @container (min-width:740px) {
@@ -404,8 +407,8 @@ button.plot-state { cursor:pointer; color:var(--gold-light) }
     }
     .goal-empty .goal-layout { display:block }
     .goal-form { display:flex; flex-direction:column; gap:var(--gap); justify-content:center }
-    .goal-form .panel-header { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin:0 }
-    #goalSimSelect { width:100%; padding:8px 10px; font-size:14px; color:var(--gold-light); background:var(--panel-raised); border:1px solid var(--border-gold) }
+    .goal-form .panel-header { margin:0 }
+    #goalSimSelect { padding:8px 10px; font-size:14px; color:var(--gold-light); background:var(--panel-raised); border:1px solid var(--border-gold) }
     .goal-form #goalDuration { display:grid; grid-template-columns:minmax(0,1fr) 78px; align-items:center; gap:8px }
     .goal-form #goalDuration[hidden] { display:none }
     .goal-form .form-input { padding:7px 8px; text-align:right; font-size:14px; font-variant-numeric:tabular-nums }

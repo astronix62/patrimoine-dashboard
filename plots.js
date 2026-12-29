@@ -20,12 +20,22 @@ const plotSizes = new ResizeObserver(entries=>{
   for(const {target,contentRect} of entries){
     const job=waitingPlots.get(target);
     if(!job || !contentRect.width || !contentRect.height) continue;
-    forgetPlot(target);
-    if(job.session===sessionGeneration && job.node.isConnected) plot(job.node,job.config);
+    // Chart.js observe lui-même le parent. Monter le graphique pendant la
+    // notification de ce même élément crée une boucle de mesure sous WebKit.
+    plotSizes.unobserve(target);
+    job.frame=requestAnimationFrame(()=>{
+      if(waitingPlots.get(target)!==job)return;
+      waitingPlots.delete(target);
+      if(job.session===sessionGeneration && job.node.isConnected)plot(job.node,job.config);
+    });
   }
 });
 function forgetPlot(parent){
-  if(waitingPlots.delete(parent)) plotSizes.unobserve(parent);
+  const job=waitingPlots.get(parent);
+  if(!job)return;
+  cancelAnimationFrame(job.frame);
+  waitingPlots.delete(parent);
+  plotSizes.unobserve(parent);
 }
 const drawing = new WeakMap();
 let resizeFrame;
@@ -43,7 +53,7 @@ function configurePlotMotion(){
 }
 function resetPlots(){
   cancelAnimationFrame(resizeFrame);
-  waitingPlots.clear();
+  for(const parent of waitingPlots.keys())forgetPlot(parent);
   plotSizes.disconnect();
   Object.keys(charts).forEach(dc);
   document.querySelectorAll('.plot-state').forEach(el=>el.remove());
