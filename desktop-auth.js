@@ -92,7 +92,7 @@ window.createDesktopAuth = function (modal) {
       const overview = document.getElementById('page-overview');
       overview.tabIndex = -1;
       overview.focus({ preventScroll: true });
-      enterWorkspace(overview, 'dashboard');
+      window.enterWorkspace?.(overview, 'dashboard');
       await animate(screen, [{ opacity: 1 }, { opacity: 0 }], 480);
       if (!active()) return true;
       screen.hidden = true;

@@ -22,7 +22,10 @@ async function openSession(browser, options={}, device={}) {
   const respond=async route=>{
     const req=route.request(),url=new URL(req.url()), method=req.method();
     if(options.noCharts && url.pathname.includes('chart.umd'))return route.abort();
-    if(url.origin===new URL(origin).origin)return route.continue();
+    if(url.origin===new URL(origin).origin){
+      if(options.unavailable?.includes(url.pathname.split('/').pop()))return route.abort();
+      return route.continue();
+    }
     if(!url.hostname.endsWith('.supabase.co'))return route.abort();
     const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS,PATCH,DELETE,PUT','access-control-expose-headers':'content-range'};
     const reply=(json,status=200)=>route.fulfill({status,headers,json});

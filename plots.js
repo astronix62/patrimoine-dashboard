@@ -39,10 +39,14 @@ function forgetPlot(parent){
 }
 const drawing = new WeakMap();
 let resizeFrame;
+// Le rendu des graphiques ne dépend pas de l'initialisation des animations de page.
+const plotMotion = matchMedia('(prefers-reduced-motion: reduce)');
+plotMotion.addEventListener('change',configurePlotMotion);
+document.addEventListener('DOMContentLoaded',configurePlotMotion,{once:true});
 function configurePlotMotion(){
-  if(!window.Chart)return;
-  const quiet=quietWorkspace.matches || document.documentElement.classList.contains('iphone-v2');
-  Chart.defaults.animation=quiet ? false : {duration:280,easing:'easeOutCubic'};
+  if(!window.Chart?.defaults)return;
+  const quiet=plotMotion.matches || document.documentElement.classList.contains('iphone-v2');
+  try{Chart.defaults.animation=quiet ? false : {duration:280,easing:'easeOutCubic'}}catch{return}
   if(quiet)for(const [id,chart] of Object.entries(charts)){
     try{
       chart.stop();
@@ -129,7 +133,7 @@ function plot(node,config) {
       return;
     }
     if(!window.Chart)throw new Error('Chart.js');
-    if(quietWorkspace.matches||document.documentElement.classList.contains('iphone-v2'))config.options.animation=false;
+    if(plotMotion.matches||document.documentElement.classList.contains('iphone-v2'))config.options.animation=false;
     if(config.type==='line' && config.data.labels.length===1)for(const set of sets)set.pointRadius=3;
     if(id==='evoDetailChart' && document.documentElement.classList.contains('iphone-v2'))config.options.plugins.legend.display=false;
     if(window.appearance)appearance.stylePlot(config,id);
@@ -152,7 +156,7 @@ function plot(node,config) {
       dc(id);
       const signature=animate && JSON.stringify(config.data);
       if(animate)config.options.animation={
-        duration:parseFloat(motionStyle.getPropertyValue('--chart-entry')),easing:'easeOutQuart',
+        duration:parseFloat(themeStyle.getPropertyValue('--chart-entry')) || 0,easing:'easeOutQuart',
         onComplete:({chart})=>drawing.delete(chart)
       };
       charts[id]=new Chart(node,config);

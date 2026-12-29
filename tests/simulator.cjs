@@ -28,18 +28,23 @@ const sizes=[[1366,768],[1024,600],[1280,650],[1440,760],[1440,900],[1536,864],
         for(const bar of [true,false]){
           await p.evaluate(visible=>{
             document.getElementById('authStatusBar').style.display=visible?'flex':'none';
-            window.scrollTo(0,0);
           },bar);
           await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))));
           await p.waitForFunction(()=>Math.abs(goalSimChart.parentNode.clientWidth-charts.goalSimChart.width)<2 &&
             Math.abs(goalSimChart.parentNode.clientHeight-charts.goalSimChart.height)<2);
+          // WebKit peut recentrer le curseur actif après le redimensionnement.
+          // Revenir en haut une fois le nouveau cadre calculé, avant de mesurer l'en-tête.
+          await p.evaluate(()=>{
+            window.scrollTo({top:0,behavior:'instant'});
+            return new Promise(resolve=>requestAnimationFrame(resolve));
+          });
           const m=await p.evaluate(()=>{
             const rect=sel=>document.querySelector(sel).getBoundingClientRect();
             const r=rect('#goalSimChart'),host=rect('.goal-outcome .chart-wrap'),form=rect('.goal-form'),result=rect('#goalSimResult');
             const bad=[...document.querySelectorAll('#projObjectifsPanel :is(.panel,.goal-form,.goal-sim-grid>div,.slider-group,.goal-outcome,.goal-sim-result,input),.page-header,.header')].filter(el=>el.clientWidth && el.scrollWidth>el.clientWidth+2).map(el=>el.className||el.id);
             return {chart:[r.width,r.height,r.bottom].map(Math.round),end:Math.round(result.bottom),
               scroll:document.documentElement.scrollHeight-innerHeight,bar:rect('#authStatusBar').height,
-              issues:bad,fit:document.documentElement.scrollWidth<=innerWidth+1 && r.height>=225 &&
+              issues:bad,fit:scrollY===0 && document.documentElement.scrollWidth<=innerWidth+1 && r.height>=225 &&
                 r.bottom<=host.bottom+1 && r.right<=host.right+1 && result.top>=r.bottom-1 &&
                 (r.top>=form.bottom-1 || r.left>=form.right-1) && rect('.page.active .page-header').top>=rect('.header').bottom-1};
           });

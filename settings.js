@@ -25,7 +25,7 @@ const settingsUI = (() => {
     });
     selector.selectedIndex = index;
     if (focus) tabs[index].focus();
-    if (changed && sections[index].closest('.page.active') && currentUserId) enterWorkspace(sections[index], 'section');
+    if (changed && sections[index].closest('.page.active') && currentUserId) window.enterWorkspace?.(sections[index], 'section');
   }
   selector.addEventListener('change', () => show(selector.selectedIndex));
   tabs.forEach((tab,i) => {

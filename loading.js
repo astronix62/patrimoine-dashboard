@@ -15,6 +15,8 @@ const dataLoad = (() => {
   const essentials = ['accounts','history','objectives','settings','profile'];
   const names = Object.keys(sources);
   const state = {};
+  const failures = {};
+  let displayError = false;
   const pending = new Map();
   let frame, notificationPrefs;
   const ready = (...keys) => keys.every(k=>['ready','empty'].includes(state[k]));
@@ -26,7 +28,11 @@ const dataLoad = (() => {
     cancelAnimationFrame(frame);
     frame = null;
     notificationPrefs = null;
-    for(const k of names) state[k]='idle';
+    displayError=false;
+    for(const k of names){
+      state[k]='idle';
+      delete failures[k];
+    }
     status.hidden=true;
     status.replaceChildren();
   }
@@ -155,7 +161,7 @@ const dataLoad = (() => {
       let timer;
       try{
         const limit=new Promise((_,reject)=>{
-          timer=setTimeout(()=>{cancel();reject(new Error('Délai dépassé'))},key==='transactions'?15000:6500);
+          timer=setTimeout(()=>{reject(new Error('Délai dépassé'));cancel()},key==='transactions'?15000:6500);
           abort.signal.addEventListener('abort',()=>reject(new Error('Interrompu')),{once:true});
         });
         return await Promise.race([read(key,job,abort.signal),limit]);
@@ -169,14 +175,20 @@ const dataLoad = (() => {
       }
     }
   }
+  function render(draw){
+    displayError=false;
+    try{
+      draw();
+    }catch{
+      displayError=true;
+    }
+  }
   function refresh(){
     frame=null;
-    try{
+    render(()=>{
       renderAll();
       if(document.querySelector('#modal-health.show')) renderHealthDashboard();
-    }catch{
-      showToast('Actualisation de l’affichage impossible. Réouvrez la rubrique.','error');
-    }
+    });
     paint();
     showEvolutionMonthlyReminderIfNeeded();
     if(notificationPrefs && ready(...essentials,'transactions')){
@@ -192,12 +204,20 @@ const dataLoad = (() => {
       const job={controller:new AbortController(),user:currentUserId,generation:sessionGeneration};
       const current=()=>pending.get(key)===job && job.generation===sessionGeneration;
       state[key]='loading';
+      delete failures[key];
       pending.set(key,job);
       job.promise=attempt(key,job).then(rows=>{
-        if(current())publish(key,rows);
+        if(!current())return;
+        // Ne pas confondre une réponse reçue mais inexploitable avec un refus du serveur.
+        try{publish(key,rows)}catch{
+          state[key]='error';
+          failures[key]='traitement local';
+        }
       }).catch(error=>{
         if(!current())return;
         state[key]='error';
+        failures[key]=Number.isInteger(error.status) && error.status>=400 && error.status<=599
+          ? 'HTTP '+error.status : error.message==='Délai dépassé'?'délai dépassé':'lecture impossible';
         if(key==='scores'){
           D.scoreHistory=readScoreHistoryLocal();
           scoreHistoryTableMissing=['42P01','PGRST205'].includes(error.code);
@@ -212,19 +232,38 @@ const dataLoad = (() => {
     paint();
     return Promise.all(tasks);
   }
+  function insightsUnavailable(){
+    const required=[...essentials,'transactions'];
+    let message;
+    if(!currentUserId) message='En attente de données';
+    else if(required.some(k=>['error','partial'].includes(state[k]))) message='Analyse indisponible · données incomplètes';
+    else if(!ready(...required)) message='Chargement des données…';
+    else if(displayError) message='Analyse indisponible · erreur d’affichage';
+    else if(!D.accounts.length && !D.history.length && !D.transactions.length) message='Aucune donnée financière à analyser';
+    else return false;
+    document.getElementById('insightsCountBadge').textContent='—';
+    for(const id of ['insightsList','insightsModalList'])document.getElementById(id).textContent=message;
+    return true;
+  }
   function paint(){
+    insightsUnavailable();
     const problems=names.filter(k=>['error','partial'].includes(state[k]));
     status.replaceChildren();
-    status.hidden=!currentUserId||(!busy()&&!problems.length);
+    status.hidden=!currentUserId||(!busy()&&!problems.length&&!displayError);
     if(!status.hidden) {
       if(busy()) status.append('Chargement en cours… ');
-      for(const key of problems){
+      function retry(label,action){
         const button=document.createElement('button');
         button.type='button';
         button.className='btn btn-ghost btn-sm';
-        button.textContent=sources[key][1]+(state[key]==='partial'?' · données partielles':' · indisponible')+' · Réessayer';
-        button.onclick=()=>load([key]);
+        button.textContent=label+' · Réessayer';
+        button.onclick=action;
         status.append(button);
+      }
+      if(displayError)retry('Affichage incomplet',refresh);
+      for(const key of problems){
+        const reason=state[key]==='partial'?'données partielles':'indisponible ('+failures[key]+')';
+        retry(sources[key][1]+' · '+reason,()=>load([key]));
       }
     }
     for(const [id,key] of [['profil','profile'],['finances','settings'],['notifications','notifications']]){
@@ -242,7 +281,8 @@ const dataLoad = (() => {
     if(!ready(...essentials)){
       D.scoreBreakdown=null;
       document.getElementById('scoreNum').textContent='—';
-      document.getElementById('scoreLabel').textContent=busy()?'Chargement…':'Données insuffisantes';
+      document.getElementById('scoreLabel').textContent=essentials.some(k=>['error','partial'].includes(state[k]))
+        ?'Données indisponibles':busy()?'Chargement…':'Données insuffisantes';
       document.getElementById('scoreFill').style.width='0';
     }
     for(const [sel,key,...extra] of [
@@ -259,6 +299,6 @@ const dataLoad = (() => {
     showToast('Données incomplètes. Terminez le chargement avant d’enregistrer.','error');
     return false;
   }
-  return {state,load,reset,ready,busy,allow,paint,amount,essentials};
+  return {state,load,reset,ready,busy,allow,paint,amount,essentials,render,insightsUnavailable};
 })();
 function loadAllData(){return dataLoad.load()}

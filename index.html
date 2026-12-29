@@ -19,9 +19,9 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Patrimoine Dashboard</title>
-  <link rel="stylesheet" href="signature.css">
-  <link rel="stylesheet" href="desktop-auth.css">
-  <script src="desktop-auth.js"></script>
+  <link rel="stylesheet" href="signature.css?v=22255e4583b3648e">
+  <link rel="stylesheet" href="desktop-auth.css?v=7d2856e0b6b9fba0">
+  <script src="desktop-auth.js?v=a949ae57700233d6"></script>
 
   <!-- Favicon & icônes d'application : permet d'afficher le logo dans
        l'onglet du navigateur, les favoris, ET l'écran d'accueil mobile
@@ -110,7 +110,7 @@
   </script>
 
   <!-- SDK Supabase (authentification) -->
-  <script src="recovery.js"></script>
+  <script src="recovery.js?v=c0bcd49a4dfc3cbc"></script>
   <script src="vendor/supabase-js-2.121.0.js"></script>
   <script>
     // =====================================================================
@@ -5456,9 +5456,9 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="workspace.css">
-  <link rel="stylesheet" href="settings.css">
-  <link rel="stylesheet" href="appearance.css">
+  <link rel="stylesheet" href="workspace.css?v=07d15e46088d11d9">
+  <link rel="stylesheet" href="settings.css?v=fd80a25dc7bc7dcf">
+  <link rel="stylesheet" href="appearance.css?v=19344817f2900eda">
 </head>
 
 <body>
@@ -5825,12 +5825,12 @@
             <div class="insights-header">
               <div class="insights-title">
                 <span><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#lightbulb"></use></svg> INSIGHTS &amp; ANOMALIES</span>
-                <span class="insights-count-badge" id="insightsCountBadge">0</span>
+                <span class="insights-count-badge" id="insightsCountBadge">—</span>
               </div>
               <button class="panel-action" onclick="openInsightsModal()">Voir tout ›</button>
             </div>
             <div class="insights-list" id="insightsList">
-              <div class="insights-empty"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#circle-check"></use></svg> Aucune anomalie détectée — votre situation financière semble saine.</div>
+              <div class="insights-empty">En attente de données</div>
             </div>
           </div>
         </div>
@@ -7158,13 +7158,13 @@
 
     <div class="toast-container" id="toastContainer"></div>
 
-    <script src="plots.js"></script>
-    <script src="loading.js"></script>
-    <script src="movements.js"></script>
-    <script src="workspace.js"></script>
-    <script src="settings.js"></script>
-    <script src="appearance.js"></script>
-    <script src="diagnostic.js"></script>
+    <script src="plots.js?v=9323406a62cdbf49"></script>
+    <script src="loading.js?v=d1746ac72f330370"></script>
+    <script src="movements.js?v=90a17b4fef693108"></script>
+    <script src="workspace.js?v=64bdb474f9af67f1"></script>
+    <script src="settings.js?v=7f6d2ed2b1b1d500"></script>
+    <script src="appearance.js?v=45ab29fd16d160fe"></script>
+    <script src="diagnostic.js?v=b316a0acdec3b138"></script>
     <script>
       // Ne jamais injecter de SVG provenant des comptes ou de l’import.
       function uiIcon(name) {
@@ -7541,7 +7541,7 @@
             await loadingUser;
             if (!entering && loadedUserId === session.user.id && !desktopAuth.running) {
               if (modal.classList.contains('show')) closeModal();
-              if (starting) enterWorkspace(document.querySelector('.page.active'), 'dashboard');
+              if (starting) window.enterWorkspace?.(document.querySelector('.page.active'), 'dashboard');
             }
           } else {
             loadedUserId = null;
@@ -7868,10 +7868,11 @@
         const wasLoggedIn = currentUserId != null;
         currentUserId = null;
         sessionGeneration++;
-        cancelWorkspaceMotion();
+        window.cancelWorkspaceMotion?.();
         dataLoad.reset();
         movementGuard.reset();
-        resetPlots();
+        if (window.resetPlots) resetPlots();
+        else Object.keys(charts).forEach(dc);
         settingsUI.reset();
         if (wasLoggedIn) {
           window.ipCloseActions?.();
@@ -7959,16 +7960,24 @@
       }
 
 
-      // Reste actif même après une réinstallation de la bibliothèque.
-      quietWorkspace.addEventListener('change', configurePlotMotion);
-
       // Couleurs de départ pour les graphiques.
       const themeStyle = getComputedStyle(document.documentElement);
       const chartInk = themeStyle.getPropertyValue('--ink-muted').trim();
       const chartAccent = themeStyle.getPropertyValue('--accent').trim();
       const chartSecondary = themeStyle.getPropertyValue('--ink-secondary').trim();
       let charts = {};
-      configurePlotMotion();
+      // Si le module de tracé lui-même manque, conserver les montants et la navigation.
+      if (!window.plot) {
+        window.dc = id => document.getElementById(id)?.parentNode.querySelector('.plot-state')?.remove();
+        window.plot = node => {
+          if (!node || !currentUserId) return;
+          dc(node.id);
+          const message = document.createElement('span');
+          message.className = 'plot-state';
+          message.textContent = 'Graphiques indisponibles · Rechargez la page';
+          node.after(message);
+        };
+      }
 
       // ======================== DEVISE : symbole et locale ========================
       // Table de correspondance entre code devise → symbole + format
@@ -7978,6 +7987,8 @@
         JPY: { symbol: '¥', locale: 'ja-JP', code: 'JPY', after: false }
       };
       function getCurrency() {
+        // Pendant une lecture incomplète, ne pas attribuer une devise aux soldes reçus.
+        if (currentUserId && !dataLoad.ready('settings')) return {symbol:'',locale:'fr-FR',code:'',after:false};
         return Object.hasOwn(CURRENCY_MAP,D.settings.currency) ? CURRENCY_MAP[D.settings.currency] : CURRENCY_MAP.EUR;
       }
 
@@ -8349,8 +8360,8 @@
         }
         const changed = !el.classList.contains('active');
         if (changed) {
-          cancelWorkspaceMotion();
-          resetWorkspaceScroll();
+          window.cancelWorkspaceMotion?.();
+          if (typeof resetWorkspaceScroll === 'function') resetWorkspaceScroll();
         }
         document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p === el));
         document.querySelectorAll('[data-nav]').forEach(tab => {
@@ -8361,11 +8372,11 @@
         });
         const renders = { overview: renderOverview, comptes: renderComptes, objectifs: renderObjectifs,
           parametres: renderParametres, evolution: renderEvolution, analyse: renderAnalyse, projection: renderProjection };
-        if (changed) suspendHiddenPlots();
-        renders[id]?.();
+        if (changed) window.suspendHiddenPlots?.();
+        dataLoad.render(renders[id]);
         dataLoad.paint();
-        resizePlots();
-        if (changed && currentUserId) enterWorkspace(el);
+        window.resizePlots?.();
+        if (changed && currentUserId) window.enterWorkspace?.(el);
         // Sur mobile : ferme la sidebar après navigation et scrolle en haut
         if (isMobileView()) {
           closeMobileSidebar();
@@ -8948,13 +8959,14 @@
       function renderInsights() {
         const list = document.getElementById('insightsList');
         const badge = document.getElementById('insightsCountBadge');
-        if (!list || !badge) return;
+        if (!list || !badge || dataLoad.insightsUnavailable()) return;
 
         const all = detectAnomalies();
         badge.textContent = all.length;
+        if (document.getElementById('modal-insights').classList.contains('show')) renderInsightsModal(all);
 
         if (all.length === 0) {
-          list.innerHTML = '<div class="insights-empty"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#circle-check"></use></svg> Aucune anomalie détectée — votre situation financière semble saine.</div>';
+          list.innerHTML = '<div class="insights-empty"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#circle-check"></use></svg> Aucune anomalie détectée sur les données disponibles.</div>';
           return;
         }
 
@@ -8981,12 +8993,16 @@
 
       // ── Modale "Tous les insights" : groupés par niveau ──────────────
       function openInsightsModal() {
-        const all = detectAnomalies();
+        if (!dataLoad.insightsUnavailable()) renderInsightsModal(detectAnomalies());
+        openModal('insights');
+      }
+
+      function renderInsightsModal(all) {
         const list = document.getElementById('insightsModalList');
         if (!list) return;
 
         if (all.length === 0) {
-          list.innerHTML = '<div class="insights-empty"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#circle-check"></use></svg> Aucune anomalie détectée — votre situation financière semble saine.</div>';
+          list.innerHTML = '<div class="insights-empty"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#circle-check"></use></svg> Aucune anomalie détectée sur les données disponibles.</div>';
         } else {
           // Groupe par niveau
           const groups = { critical: [], warning: [], info: [], positive: [] };
@@ -9018,7 +9034,6 @@
               </div>
             `).join('');
         }
-        openModal('insights');
       }
 
       // ================================================================
@@ -9707,8 +9722,7 @@
         renderIndicateurs();
         renderApercu(total, delta);
         renderHealth();
-        if (dataLoad.ready(...dataLoad.essentials,'transactions')) renderInsights();
-        else document.getElementById('insightsList').textContent = dataLoad.busy()?'Chargement…':'Données insuffisantes';
+        renderInsights();
         calcScore();
         if(currentUserId)dataLoad.paint();
       }
@@ -13988,9 +14002,9 @@
       function switchProjType(type) {
         if (type === projType) return;
         setProjectionPanel(type);
-        suspendHiddenPlots();
-        enterWorkspace(document.getElementById(type === 'objectifs' ? 'projObjectifsPanel' : 'projPatrimoinePanel'), 'section');
-        resizePlots();
+        window.suspendHiddenPlots?.();
+        window.enterWorkspace?.(document.getElementById(type === 'objectifs' ? 'projObjectifsPanel' : 'projPatrimoinePanel'), 'section');
+        window.resizePlots?.();
         if (type === 'objectifs') renderGoalSimulator();
         else updateProjChart();
       }
@@ -15607,7 +15621,7 @@
               const result = original.apply(this, args);
               markPeriod();
               const chart = charts['evoDetailChart'];
-              if (chart) resizePlots();
+              if (chart) window.resizePlots?.();
               return result;
             };
           }

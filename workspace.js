@@ -132,6 +132,8 @@ function enterWorkspace(page, kind = 'page') {
   const ms = key => parseFloat(token(key));
   const easing = token('ease');
   function play(el, frames, duration, delay = 0) {
+    // Une feuille absente ou ancienne ne doit pas interrompre la navigation.
+    if (!easing || !Number.isFinite(duration) || duration <= 0 || !Number.isFinite(delay)) return;
     const animation = el.animate(frames, { duration, delay, easing, fill:'backwards', id:kind });
     workspaceAnimations.add(animation);
     animation.onfinish = animation.oncancel = () => workspaceAnimations.delete(animation);
