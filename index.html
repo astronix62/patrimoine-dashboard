@@ -5458,6 +5458,7 @@
   </style>
   <link rel="stylesheet" href="workspace.css?v=34360b97be2eef78">
   <link rel="stylesheet" href="settings.css?v=fd80a25dc7bc7dcf">
+  <link rel="stylesheet" href="capital.css?v=fa18c291a0b7d9bd">
   <link rel="stylesheet" href="appearance.css?v=106316ce4c5c8336">
 </head>
 
@@ -6216,6 +6217,63 @@
               </table>
             </div>
           </div>
+          <div id="capitalDesk">
+            <section class="capital-front" aria-label="Temple du patrimoine">
+              <div class="ledger-heading">
+                <h1 class="page-title">Comptes &amp; Actifs</h1>
+                <div class="ledger-tools">
+                  <button class="btn btn-ghost" data-jump="accounts"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#layout-grid"></use></svg>Tous les comptes</button>
+                  <button class="btn btn-ghost" onclick="openModal('addTx')"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#arrow-left-right"></use></svg>Ajouter une transaction</button>
+                  <button class="btn btn-gold" onclick="openModal('addAccount')"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#plus"></use></svg>Ajouter un compte</button>
+                </div>
+              </div>
+              <div class="temple-panel">
+                <div class="capital-summary">
+                  <div><small>Patrimoine total</small><strong id="capitalNet">—</strong></div>
+                  <div><small>Comptes représentés</small><b id="capitalCount">—</b></div>
+                  <div><small>Part des soldes positifs</small><b id="capitalShare">—</b></div>
+                  <label><small>Disposition</small><select class="filter-select" id="templeOrder">
+                    <option value="asc">Ascendante</option><option value="desc">Descendante</option><option value="center">Centrale</option>
+                  </select></label>
+                </div>
+                <div id="templeScene"></div>
+                <div class="capital-note"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#info"></use></svg>Hauteurs ajustées pour la lisibilité. Sélectionnez un pilier pour consulter le compte.</div>
+              </div>
+            </section>
+            <section class="panel ledger" id="ledgerAccounts" tabindex="-1" aria-label="Gestion des comptes">
+              <div class="ledger-heading"><h2>Tous les comptes</h2>
+                <div class="ledger-tools"><button class="btn btn-ghost" onclick="openReconcile()"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#search"></use></svg>Vérifier les soldes</button>
+                <button class="btn btn-gold" onclick="openModal('addAccount')"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#plus"></use></svg>Ajouter un compte</button></div>
+              </div>
+              <div class="ledger-tools ledger-filters">
+                <input type="search" id="accountQuery" aria-label="Rechercher un compte" placeholder="Nom, banque, type…">
+                <select id="accountType" aria-label="Filtrer par type de compte"></select>
+                <select id="accountSort" aria-label="Classement des comptes"><option value="desc">Solde décroissant</option><option value="asc">Solde croissant</option><option value="name">Nom de A à Z</option></select>
+              </div>
+              <table class="ledger-table"><thead><tr><th>Compte</th><th>Type</th><th>Solde</th><th>Actions</th></tr></thead><tbody id="accountRows"></tbody></table>
+              <div class="ledger-heading ledger-foot"><span>Total de la sélection <strong id="accountTotal"></strong></span><div class="ledger-tools" id="accountPages" aria-live="polite"></div></div>
+            </section>
+            <section class="panel ledger" id="ledgerTx" tabindex="-1" aria-label="Transactions et historique">
+              <div class="ledger-heading"><h2>Transactions &amp; Historique</h2><div class="ledger-tools">
+                <button class="btn btn-ghost" onclick="openImportCsvModal()"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#file-up"></use></svg>Importer CSV</button>
+                <button class="btn btn-ghost" onclick="exportCSV()"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#file-down"></use></svg>Export CSV global</button>
+                <button class="btn btn-gold" onclick="openModal('addTx')"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#plus"></use></svg>Ajouter une transaction</button>
+              </div></div>
+              <div class="ledger-tools tx-tabs" role="group" aria-label="Transactions affichées">
+                <button class="btn btn-ghost" data-tx-tab="recent" aria-pressed="true">Récentes</button>
+                <button class="btn btn-ghost" data-tx-tab="history" aria-pressed="false">Historique complet</button>
+              </div>
+              <div class="ledger-tools ledger-filters" id="txFilters" hidden>
+                <input type="search" id="txQuery" aria-label="Rechercher une transaction" placeholder="Libellé, catégorie…">
+                <select id="txByAccount" aria-label="Filtrer les transactions par compte"></select>
+                <select id="txByCategory" aria-label="Filtrer les transactions par catégorie"></select>
+                <select id="txByType" aria-label="Filtrer les transactions par type"><option value="">Tous les flux</option><option value="income">Entrées</option><option value="expense">Sorties</option></select>
+                <label>Du <input type="date" id="txFrom"></label><label>au <input type="date" id="txTo"></label>
+              </div>
+              <table class="ledger-table"><thead><tr><th>Date</th><th>Transaction et compte</th><th>Catégorie</th><th>Montant</th><th>Actions</th></tr></thead><tbody id="ledgerTxRows"></tbody></table>
+              <div class="ledger-tools ledger-foot" id="txPages" aria-live="polite"></div>
+            </section>
+          </div>
         </div>
 
         <!-- ===== PARAMETRES ===== -->
@@ -6551,6 +6609,17 @@
     </div>
 
     <!-- Edit Repartition -->
+    <div class="modal-overlay" id="modal-accountDetail">
+      <div class="modal">
+        <div class="ledger-heading"><h2 class="modal-title" id="accountDetailTitle"></h2>
+          <button type="button" class="action-btn" aria-label="Fermer" onclick="closeModal('accountDetail')"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#x"></use></svg></button>
+        </div>
+        <div id="accountDetailBody"></div>
+        <div class="modal-actions"><button class="btn btn-ghost" id="accountDetailTx">Toutes les transactions</button>
+          <button class="btn btn-gold" id="accountDetailEdit">Modifier le compte</button></div>
+      </div>
+    </div>
+
     <div class="modal-overlay" id="modal-editRepartition">
       <div class="modal">
         <div class="modal-title"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#pencil"></use></svg> Modifier les soldes directement</div>
@@ -7167,6 +7236,8 @@
     <script src="workspace.js?v=2e3d5036397dd262"></script>
     <script src="settings.js?v=7f6d2ed2b1b1d500"></script>
     <script src="appearance.js?v=03386ef679e51916"></script>
+    <script src="temple.js?v=005a6e99597faa6f"></script>
+    <script src="capital.js?v=d9feb823917b8c11"></script>
     <script src="diagnostic.js?v=82b4ad315ffdc3aa"></script>
     <script>
       // Ne jamais injecter de SVG provenant des comptes ou de l’import.
@@ -7870,6 +7941,7 @@
       window.onUserLoggedOut = function () {
         const wasLoggedIn = currentUserId != null;
         window.restoreSessionBar?.();
+        window.capitalView?.clear();
         currentUserId = null;
         sessionGeneration++;
         window.cancelWorkspaceMotion?.();
@@ -10508,6 +10580,11 @@
       // ======================== COMPTES ========================
       function renderComptes() {
         populateTxAccountSelect();
+        const page=document.getElementById('page-comptes');
+        if(currentUserId && !isMobileView() && window.capitalView){
+          try{capitalView.render();return}
+          catch{page.classList.remove('capital-ready')}
+        }
         // Liste des comptes — avec empty state si vide (point 5)
         if (D.accounts.length === 0) {
           document.getElementById('accountsList').innerHTML = `<div class="empty-state">
@@ -15826,6 +15903,11 @@
         sync('overview');
       })();
 
+      matchMedia('(min-width:769px)').addEventListener('change',()=>{
+        if(!currentUserId)return;
+        if(document.querySelector('#page-comptes.active'))renderComptes();
+        if(document.querySelector('#page-analyse.active'))renderAnalyse();
+      });
       init();
     </script>
 
