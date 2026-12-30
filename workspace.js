@@ -14,16 +14,28 @@ const resetWorkspaceScroll = (() => {
   const score = document.getElementById('scoreMini');
   const desktop = matchMedia('(min-width: 769px)');
   const active = () => desktop.matches && !root.classList.contains('is-mobile');
-  let sessionHeight = 0, visible = -1;
-
-  function updateSidebar() {
-    const next = Math.max(0, sessionHeight - Math.max(0, scrollY));
-    if (visible === next) return;
-    visible = next;
-    sidebar.style.setProperty('--session-visible', next + 'px');
-    // Aucun écouteur bloquant sur le reste de la page.
-    if (next > .5 && active()) app.addEventListener('wheel', firstStep, {passive:false});
-    else app.removeEventListener('wheel', firstStep);
+  const toggle=document.getElementById('sessionToggle');
+  function setSessionBar(visible){
+    root.classList.toggle('session-collapsed',!visible);
+    const label=visible?'Masquer la barre de session':'Afficher la barre de session';
+    toggle.setAttribute('aria-expanded',String(visible));
+    toggle.setAttribute('aria-label',label);
+    toggle.title=label;
+    if(!visible && session.contains(document.activeElement))toggle.focus({preventScroll:true});
+    measure();
+  }
+  window.restoreSessionBar=()=>setSessionBar(true);
+  toggle.onclick=()=>{
+    const show=root.classList.contains('session-collapsed') || scrollY>0;
+    setSessionBar(show);
+    if(show){
+      resetWorkspaceScroll();
+      session.querySelector('#logoutBtn')?.focus({preventScroll:true});
+    }
+  };
+  function updateSidebar(){
+    const visible=active()?Math.max(0,session.getBoundingClientRect().bottom):0;
+    sidebar.style.setProperty('--session-visible',visible+'px');
   }
   // Un contrôle déjà actif peut sortir de la zone visible après un zoom.
   // Déplacer uniquement la liste latérale, sans faire défiler la page.
@@ -52,8 +64,7 @@ const resetWorkspaceScroll = (() => {
       if(root.style.getPropertyValue('--occupied-header')!==occupied)root.style.setProperty('--occupied-header',occupied);
     }else root.style.removeProperty('--occupied-header');
     const height = active() ? session.getBoundingClientRect().height : 0;
-    if (height !== sessionHeight) root.style.setProperty('--session-height',height+'px');
-    sessionHeight = height;
+    if (root.style.getPropertyValue('--session-height')!==height+'px')root.style.setProperty('--session-height',height+'px');
     updateSidebar();
     revealFocus();
   }
@@ -72,29 +83,25 @@ const resetWorkspaceScroll = (() => {
   window.addEventListener('scroll', updateSidebar, {passive:true});
   measure();
 
-  // Le premier cran peut dépasser la hauteur du bandeau. Ne borner que ce
-  // franchissement, sans intercepter les gestes de zoom ni les listes internes.
   function atSession(event) {
-    return active() && document.documentElement.scrollHeight > innerHeight && event.cancelable && !event.defaultPrevented &&
-      !event.ctrlKey && !event.metaKey && !event.altKey && scrollY < sessionHeight - .5 &&
-      !document.querySelector('.modal-overlay.show, #authModal.show');
-  }
-  function hideSession(event) {
-    event.preventDefault();
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({top:sessionHeight, behavior:reduced ? 'instant' : 'smooth'});
-    if (reduced) updateSidebar();
-  }
-  function firstStep(event) {
-    if (event.deltaY <= Math.abs(event.deltaX) || !atSession(event)) return;
-    for (let node = event.target; node && node !== document.body; node = node.parentElement) {
-      if (node.scrollHeight > node.clientHeight + node.scrollTop + 1 &&
-          /auto|scroll/.test(getComputedStyle(node).overflowY)) return;
+    if(!active() || scrollY>0 || !event.cancelable || event.defaultPrevented ||
+      event.ctrlKey || event.metaKey || event.altKey || document.querySelector('.modal-overlay.show, #authModal.show'))return false;
+    const target=event.target;
+    if(target.closest?.('input, textarea, select, [contenteditable], [role=slider]'))return false;
+    for(let n=target;n && n!==document.body;n=n.parentElement){
+      if(n.scrollHeight>n.clientHeight+1 && /auto|scroll/.test(getComputedStyle(n).overflowY))return false;
     }
-    const step = event.deltaMode === 0 ? event.deltaY : Infinity;
-    if (step + scrollY <= sessionHeight) return;
-    hideSession(event);
+    return true;
   }
+  function toggleOnGesture(e,down){
+    if(down!==root.classList.contains('session-collapsed') && atSession(e)){
+      e.preventDefault();
+      setSessionBar(!down);
+    }
+  }
+  app.addEventListener('wheel',e=>{
+    if(e.deltaY && Math.abs(e.deltaY)>Math.abs(e.deltaX))toggleOnGesture(e,e.deltaY>0);
+  },{passive:false});
 
   score.addEventListener('keydown', event => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -102,9 +109,9 @@ const resetWorkspaceScroll = (() => {
     if (!event.repeat) score.click();
   });
   document.addEventListener('keydown', event => {
-    if (!['PageDown',' ','ArrowDown'].includes(event.key) || event.shiftKey || !atSession(event)) return;
-    if (event.target.closest('input, textarea, select, button, [role=button], [contenteditable], .sidebar')) return;
-    hideSession(event);
+    if(event.target.closest('button, a, [role=button], .sidebar') || event.shiftKey)return;
+    if(['PageDown',' ','ArrowDown'].includes(event.key))toggleOnGesture(event,true);
+    if(['PageUp','ArrowUp','Home'].includes(event.key))toggleOnGesture(event,false);
   });
 
   // Pendant une navigation, WebKit peut différer l’événement scroll jusqu’à

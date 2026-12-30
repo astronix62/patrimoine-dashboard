@@ -80,8 +80,9 @@ function renderHealthDashboard() {
     </section>
     <section class="diagnostic-factors">
       <h3>Composition du score <span>${number(total)} points sur 100</span></h3>
-      <div class="contributions" aria-hidden="true">${rows.map(r =>
-        `<span style="flex:${r.weight};--accent:${r.color}"><i style="width:${r.score}%"></i></span>`).join('')}</div>
+      <div class="contributions" role="progressbar" aria-label="Score global" aria-valuenow="${b.score}" aria-valuemin="0" aria-valuemax="100">
+        <i style="width:${b.score}%"></i>
+      </div>
       <div class="factor factor-head"><span>Dimension</span><span>Note</span><span>Poids</span><span>Points</span></div>
       ${rows.map(r => `<button type="button" class="factor" data-factor="${r.key}" aria-pressed="false"
         aria-label="${r.title}, note ${number(r.score)} sur 100${r.missing ? ' par défaut' : r.estimated ? ' estimée' : ''}, poids ${number(r.weight*100)} %, contribution ${number(r.points)} points"

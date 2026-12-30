@@ -133,7 +133,9 @@ function plot(node,config) {
       return;
     }
     if(!window.Chart)throw new Error('Chart.js');
-    if(plotMotion.matches||document.documentElement.classList.contains('iphone-v2'))config.options.animation=false;
+    // Les arcs et les barres doivent être complets dès le premier dessin.
+    // Une interruption de Chart.stop() garde sinon la géométrie intermédiaire.
+    if(config.type!=='line'||plotMotion.matches||document.documentElement.classList.contains('iphone-v2'))config.options.animation=false;
     if(config.type==='line' && config.data.labels.length===1)for(const set of sets)set.pointRadius=3;
     if(id==='evoDetailChart' && document.documentElement.classList.contains('iphone-v2'))config.options.plugins.legend.display=false;
     if(window.appearance)appearance.stylePlot(config,id);
@@ -157,9 +159,14 @@ function plot(node,config) {
       const signature=animate && JSON.stringify(config.data);
       if(animate)config.options.animation={
         duration:parseFloat(themeStyle.getPropertyValue('--chart-entry')) || 0,easing:'easeOutQuart',
-        onComplete:({chart})=>drawing.delete(chart)
+        onComplete:({chart,currentStep,numSteps})=>{
+          if (!drawing.delete(chart) || currentStep>=numSteps) return;
+          // Une interruption ne doit jamais laisser une courbe à mi-chemin.
+          requestAnimationFrame(()=>{if(charts[id]===chart && !drawing.has(chart)) finishPlot(id,chart)});
+        }
       };
       charts[id]=new Chart(node,config);
+      if(!charts[id].ctx)throw new Error('Canvas indisponible');
       if(animate)drawing.set(charts[id],signature);
     }
   }catch{
@@ -175,3 +182,19 @@ function resizePlots(){
     }
   });
 }
+
+function finishPlot(id,chart){
+  if(!chart.canvas?.parentElement?.clientWidth || !chart.canvas.parentElement.clientHeight)return;
+  try{
+    drawing.delete(chart);
+    chart.stop();
+    chart.resize();
+    chart.update('none');
+  }catch{plotMessage(document.getElementById(id),'Graphique indisponible · Réessayer',true)}
+}
+function resumePlots(){
+  if(document.hidden)return;
+  for(const [id,chart] of Object.entries(charts))finishPlot(id,chart);
+}
+document.addEventListener('visibilitychange',resumePlots);
+window.addEventListener('pageshow',event=>{if(event.persisted)resumePlots()});

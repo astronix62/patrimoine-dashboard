@@ -41,6 +41,16 @@ window.appearance=(()=>{
   const sync=host.querySelector('#themeSync');
   const editor=host.querySelector('#themeColors');
   const set=(token,value)=>{root.style.setProperty('--'+token,value);edited.add(token)};
+  let themeTimer;
+  function changePalette(){
+    if(!userId || matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    clearTimeout(themeTimer);
+    root.classList.add('theme-changing');
+    themeTimer=setTimeout(()=>root.classList.remove('theme-changing'),2050);
+  }
+  const scope=host.querySelector('#syncScope');
+  function scopeText(){scope.textContent=sync.checked?'Sur ce compte après enregistrement':'Sur cet appareil uniquement'}
+  sync.onchange=scopeText;
   function preview(repaint=true){
     const [bg,panel,raised,accent,light,text,sub,line]=palette();
     const bright=luminance(bg)>.4;
@@ -106,6 +116,7 @@ window.appearance=(()=>{
     (palettes[id]||custom).forEach((value,i)=>card.style.setProperty('--p'+i,value));
     card.querySelector('input').onchange=()=>{
       if(id==='custom'&&name!=='custom'&&!saved.at&&!editedCustom)custom=palette().slice();
+      changePalette();
       name=id;
       resetFields();
       status.textContent='Aperçu · '+title;
@@ -141,6 +152,7 @@ window.appearance=(()=>{
     });
   }
   function restore(value,redraw=true){
+    if(redraw)changePalette();
     editedCustom=false;
     name=value.name;
     custom=value.custom.slice();
@@ -174,12 +186,15 @@ window.appearance=(()=>{
     const id=user?.id||null;
     if(id===userId)return;
     cancelAnimationFrame(frame);
+    clearTimeout(themeTimer);
+    root.classList.remove('theme-changing');
     userId=id;
     let local;
     if(id)try{local=parse(JSON.parse(localStorage.getItem(key())))}catch{}
     const remote=parse(user?.user_metadata?.patrimoine_appearance);
     saved=remote && (!local||remote.at>local.at)?remote:local||initial();
     sync.checked=false;
+    scopeText();
     apply.removeAttribute('aria-busy');
     restore(saved,false);
   }

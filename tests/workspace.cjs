@@ -42,6 +42,10 @@ async function desktop(browser) {
     await go(p,'overview');
     await p.waitForTimeout(300);
     console.log('Checking',width,height);
+    if(await p.getAttribute('#sessionToggle','aria-expanded')==='false'){
+      await checkOverview(p,true);
+      await p.click('#sessionToggle');
+    }
     await checkOverview(p,false);
     await shot(p,'vue-'+width+'x'+height);
     await p.mouse.move(width/2,170);
@@ -65,6 +69,10 @@ async function desktop(browser) {
   }
   await p.setViewportSize({width:1868,height:952});
   await go(p,'overview');
+  await checkOverview(p,true); // le changement de rubrique conserve le choix
+  await p.click('#sessionToggle');
+  await p.evaluate(()=>document.activeElement.blur());
+  await checkOverview(p,false);
   await p.keyboard.press('PageDown');
   await p.waitForTimeout(250);
   await checkOverview(p,true);

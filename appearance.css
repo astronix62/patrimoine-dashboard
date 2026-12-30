@@ -57,3 +57,22 @@ html.auth-pending .app {visibility:hidden}
 :root[data-theme] .theme-card:has(input:checked) {color:var(--gold)}
 :root[data-theme] :is(.settings-row,.panel,.kpi-card,.obj-card,.header,.sidebar,.settings-section) {border-color:var(--line-subtle)}
 @media(prefers-reduced-motion:reduce){.theme-card {transition:none}}
+
+#themes .theme-sync { cursor:pointer; width:fit-content }
+#syncScope { display:block; font-size:12px; color:var(--ink-muted) }
+#themes #themeSync {
+  appearance:none; cursor:pointer; display:grid; align-items:center; flex:none;
+  width:44px; height:25px; padding:3px; border:1px solid var(--ink-muted); border-radius:18px;
+  margin:0; background:var(--panel-inset); transition:background-color .22s
+}
+#themeSync::before { content:''; width:17px; height:17px; background:var(--ink-secondary); border-radius:50%; transition:transform .22s var(--ease) }
+#themes #themeSync:checked { background:var(--accent); border-color:transparent }
+#themeSync:checked::before { transform:translateX(19px); background:var(--ink-on-accent) }
+@media(prefers-reduced-motion:no-preference) {
+  html.theme-changing :is(body,.app,.header,.sidebar,.content,.panel,.preferences,.settings-section,.settings-fields,.settings-tabs,.settings-group,.theme-card,.settings-row,.kpi-card,.score-mini,.quote-box,.modal,button,select,input,textarea,.sidebar-item,td,th,h1,h2,h3,p,label,span,b,small,.panel-title,.page-title,.page-sub,.capital-scenery) {
+    transition-property:background-color,border-color,color,box-shadow,fill,stroke !important;
+    transition-duration:2s !important;
+    transition-timing-function:cubic-bezier(.45,0,.2,1) !important
+  }
+}
+@media(prefers-reduced-motion:reduce) { #themeSync::before, select::picker(select) { transition:none !important } }

@@ -5456,9 +5456,9 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="workspace.css?v=07d15e46088d11d9">
+  <link rel="stylesheet" href="workspace.css?v=34360b97be2eef78">
   <link rel="stylesheet" href="settings.css?v=fd80a25dc7bc7dcf">
-  <link rel="stylesheet" href="appearance.css?v=19344817f2900eda">
+  <link rel="stylesheet" href="appearance.css?v=106316ce4c5c8336">
 </head>
 
 <body>
@@ -5587,6 +5587,9 @@
           <div class="date" id="headerDate"></div>
           <div class="auto">Mise à jour automatique</div>
         </div>
+        <button type="button" class="session-toggle" id="sessionToggle" aria-controls="authStatusBar" aria-expanded="true" aria-label="Masquer la barre de session" title="Masquer la barre de session">
+          <svg class="ui-icon" aria-hidden="true"><use href="icons.svg#user"></use></svg>
+        </button>
         <button class="sidebar-toggle" onclick="toggleSidebar()" title="Menu de navigation"
           id="sidebarToggleBtn" aria-controls="sidebar" aria-label="Menu de navigation"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#menu"></use></svg></button>
       </div>
@@ -6397,7 +6400,7 @@
                   </fieldset>
                   <div id="themeColors" hidden></div>
                   <p role="alert"></p>
-                  <label class="theme-sync"><input type="checkbox" id="themeSync">Synchroniser ce choix avec mon compte</label>
+                  <label class="theme-sync"><input type="checkbox" id="themeSync" role="switch"><span>Synchroniser ce choix avec mon compte<small id="syncScope">Sur cet appareil uniquement</small></span></label>
                   <div class="theme-actions">
                     <button class="btn btn-gold" id="themeApply" type="button">Appliquer</button>
                     <button class="btn btn-ghost" id="themeCancel" type="button">Annuler</button>
@@ -7158,13 +7161,13 @@
 
     <div class="toast-container" id="toastContainer"></div>
 
-    <script src="plots.js?v=9323406a62cdbf49"></script>
+    <script src="plots.js?v=133aa22435b105a7"></script>
     <script src="loading.js?v=d1746ac72f330370"></script>
     <script src="movements.js?v=90a17b4fef693108"></script>
-    <script src="workspace.js?v=64bdb474f9af67f1"></script>
+    <script src="workspace.js?v=2e3d5036397dd262"></script>
     <script src="settings.js?v=7f6d2ed2b1b1d500"></script>
-    <script src="appearance.js?v=45ab29fd16d160fe"></script>
-    <script src="diagnostic.js?v=b316a0acdec3b138"></script>
+    <script src="appearance.js?v=03386ef679e51916"></script>
+    <script src="diagnostic.js?v=82b4ad315ffdc3aa"></script>
     <script>
       // Ne jamais injecter de SVG provenant des comptes ou de l’import.
       function uiIcon(name) {
@@ -7866,6 +7869,7 @@
       
       window.onUserLoggedOut = function () {
         const wasLoggedIn = currentUserId != null;
+        window.restoreSessionBar?.();
         currentUserId = null;
         sessionGeneration++;
         window.cancelWorkspaceMotion?.();
