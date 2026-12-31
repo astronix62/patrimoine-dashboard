@@ -69,10 +69,20 @@ html.auth-pending .app {visibility:hidden}
 #themes #themeSync:checked { background:var(--accent); border-color:transparent }
 #themeSync:checked::before { transform:translateX(19px); background:var(--ink-on-accent) }
 @media(prefers-reduced-motion:no-preference) {
-  html.theme-changing :is(body,.app,.header,.sidebar,.content,.panel,.preferences,.settings-section,.settings-fields,.settings-tabs,.settings-group,.theme-card,.settings-row,.kpi-card,.score-mini,.quote-box,.modal,button,select,input,textarea,.sidebar-item,td,th,h1,h2,h3,p,label,span,b,small,.panel-title,.page-title,.page-sub,.capital-scenery) {
-    transition-property:background-color,border-color,color,box-shadow,fill,stroke !important;
+  html.theme-changing :is(body,legend,dt,dd,summary,div.stat-card,.capital-summary,.expense-tool-form,.expense-guide,.expense-tool-result,.app,.header,.sidebar,.content,.panel,.preferences,.settings-section,.settings-fields,.settings-tabs,.settings-group,.theme-card,.settings-row,.kpi-card,.score-mini,.quote-box,.modal,button,select,input,textarea,.sidebar-item,td,th,h1,h2,h3,p,label,span,b,small,.panel-title,.page-title,.page-sub,.capital-scenery) {
+    transition-property:background-color,border-color,color,box-shadow,fill,stroke,--surface-top,--surface-bottom !important;
     transition-duration:2s !important;
     transition-timing-function:cubic-bezier(.45,0,.2,1) !important
   }
 }
 @media(prefers-reduced-motion:reduce) { #themeSync::before, select::picker(select) { transition:none !important } }
+
+/* Interpoler les deux teintes des surfaces sans recalculer la palette
+   des graphiques ou les styles de toute l’application à chaque image. */
+@property --surface-top { syntax:"<color>"; inherits:false; initial-value:#111 }
+@property --surface-bottom { syntax:"<color>"; inherits:false; initial-value:#0a0a0a }
+:is(.panel,.settings-section,.kpi-card,.score-mini,.quote-box,.stat-card,.capital-summary,.expense-tool-form,.expense-guide,.expense-tool-result) {
+  --surface-top:var(--panel-base);
+  --surface-bottom:var(--panel-inset);
+  --surface:linear-gradient(180deg,color-mix(in srgb,var(--surface-top) 96%,transparent),color-mix(in srgb,var(--surface-bottom) 98%,transparent));
+}

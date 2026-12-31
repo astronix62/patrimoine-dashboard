@@ -86,7 +86,9 @@ const assert=require('node:assert/strict');
         document.getElementById('importPreviewBody').textContent='APERÇU CONFIDENTIEL';
       });
       await exit();
-      assert(await p.evaluate(()=>!histAccountFields.childElementCount && !importPreviewBody.textContent));
+      assert(await p.evaluate(()=>!histAccountFields.childElementCount && !importPreviewBody.textContent &&
+        expPayment.options.length===1 && expPayment.value==='__total__' && !historyRows.childElementCount && !accountRows.childElementCount &&
+        !ledgerTxRows.childElementCount && !accountDetailBody.textContent && !templeScene.dataset.scene));
       if(cdp){
         const current=await listeners();
         listenerCounts??=current;

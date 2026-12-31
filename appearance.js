@@ -216,7 +216,7 @@ window.appearance=(()=>{
     Object.assign(plugins.tooltip||={}, {backgroundColor:panel,borderColor:line,borderWidth:1,titleColor:text,bodyColor:text});
     for(const [i,set] of config.data.datasets.entries()){
       if(['pie','doughnut'].includes(config.type))set.borderColor=panel;
-      else if(['distChart','growthChart'].includes(id)){
+      else if(id==='growthChart'||(id==='distChart'&&!document.querySelector('#page-analyse.analysis-ready'))){
         set.backgroundColor=set.data.map(n=>n<0?getComputedStyle(root).getPropertyValue('--loss').trim():n===0?sub:main);
       }else if(config.type==='line' && (!id.startsWith('spark-')||id==='spark-total') && id!=='evoDetailChart'){
         const c=colors[8+(i%4)];

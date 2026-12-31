@@ -113,3 +113,9 @@
 @media(prefers-reduced-motion:reduce) { .column-art { transition:none; transform:none !important } }
 
 .ledger-tools .btn {display:inline-flex;align-items:center;justify-content:center;gap:7px}
+@media(prefers-reduced-motion:no-preference) {
+  #modal-accountDetail.show:not(.closing) .modal { animation-duration:450ms }
+}
+#editHistAccountFields .expense-data-warning { grid-column:1/-1 }
+
+:root { --capital-layout:1 }

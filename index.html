@@ -5455,11 +5455,14 @@
         .auth-side { padding:26px }
       }
     }
+    /* Repli si une feuille du bureau ne peut être téléchargée. */
+    #capitalDesk, #page-analyse .analysis-desk { display:none }
   </style>
   <link rel="stylesheet" href="workspace.css?v=34360b97be2eef78">
   <link rel="stylesheet" href="settings.css?v=fd80a25dc7bc7dcf">
-  <link rel="stylesheet" href="capital.css?v=fa18c291a0b7d9bd">
-  <link rel="stylesheet" href="appearance.css?v=106316ce4c5c8336">
+  <link rel="stylesheet" href="capital.css?v=498d3cf3e97e96ab">
+  <link rel="stylesheet" href="analysis.css?v=1311fe297cfadbaa">
+  <link rel="stylesheet" href="appearance.css?v=df1b0df9287c6c0c">
 </head>
 
 <body>
@@ -5893,18 +5896,37 @@
             </div>
             <button class="btn btn-ghost btn-sm" onclick="exportCSV()"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#file-down"></use></svg> Exporter CSV</button>
           </div>
+          <header class="ledger-heading analysis-desk">
+            <h1 class="page-title">Analyse patrimoniale</h1>
+            <div class="ledger-tools" id="rangeTools">
+              <label>Période <select id="analysisRange">
+                <option value="1">Un mois</option><option value="3">Trois mois</option>
+                <option value="6">Six mois</option><option value="12">Douze mois</option>
+                <option value="all" selected>Historique complet</option><option value="custom">Personnalisée</option>
+              </select></label>
+              <div id="customRange" class="ledger-tools" hidden>
+                <label>De <input id="analysisFrom" type="month" placeholder="AAAA-MM"></label>
+                <label>À <input id="analysisTo" type="month" placeholder="AAAA-MM"></label>
+              </div>
+            </div>
+          </header>
           <div class="stat-cards-row" id="analyseStats"></div>
           <p class="page-sub" id="flowNote"></p>
           <div class="grid-2eq" style="margin-bottom:10px">
             <div class="panel">
               <div class="panel-title" style="margin-bottom:10px;font-size:11px;color:var(--text3);letter-spacing:1px">
                 VARIATION MENSUELLE</div>
-              <div class="chart-wrap h200"><canvas id="distChart"></canvas></div>
+              <div class="analysis-desk plot-heading"><h2>Variation du patrimoine</h2><span id="variationRange"></span></div>
+              <div class="chart-wrap h200"><canvas id="distChart" role="img" aria-label="Variation entre relevés, détail dans l’historique"></canvas></div>
+              <div class="analysis-desk plot-foot" id="variationNote"></div>
             </div>
             <div class="panel">
               <div class="panel-title" style="margin-bottom:10px;font-size:11px;color:var(--text3);letter-spacing:1px">
                 RÉPARTITION PAR CATÉGORIE</div>
-              <div class="chart-wrap h200"><canvas id="catChart"></canvas></div>
+              <div class="analysis-desk plot-heading"><h2>Actifs positifs</h2><span>Aujourd’hui · hors filtre</span></div>
+              <div class="chart-wrap h200"><canvas id="catChart" role="img" aria-label="Composition des soldes positifs"></canvas><div class="analysis-desk" id="allocationCenter" aria-live="polite"></div></div>
+              <div class="analysis-desk" id="allocationLegend" role="group" aria-label="Sélectionner un type de compte"></div>
+              <div class="analysis-desk plot-foot" id="allocationNote"></div>
             </div>
           </div>
 
@@ -5918,6 +5940,7 @@
                Verdict multi-critères pondéré + commentaires
                contextualisés. Disclaimer : non un conseil financier.
                ============================================ -->
+          <header class="analysis-desk ledger-heading"><h2>Évaluation d’une dépense future</h2><small>Situation actuelle · hors filtre</small></header>
           <div class="expense-tool">
             <!-- COLONNE GAUCHE : Formulaire de saisie -->
             <div class="expense-tool-form">
@@ -6031,15 +6054,49 @@
             </div>
 
             <!-- COLONNE DROITE : Carte résultat -->
-            <div id="expenseResult" class="expense-tool-result empty">
+            <div id="expenseResult" class="expense-tool-result empty" aria-live="polite">
               <div>
                 <div style="font-size:32px;margin-bottom:8px"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#lightbulb"></use></svg></div>
                 <div style="font-weight:600;color:var(--text2);margin-bottom:4px">Aucune dépense analysée</div>
                 <div>Remplissez le formulaire et cliquez sur <strong style="color:var(--gold)">Analyser la dépense</strong> pour obtenir un verdict personnalisé basé sur votre profil, vos comptes et votre historique.</div>
               </div>
             </div>
+            <aside class="analysis-desk expense-guide">
+              <small>Avant de vous engager</small>
+              <h3>Quel impact sur vos finances ?</h3>
+              <p>Indiquez le montant et les conditions du paiement. Le verdict dépend des informations disponibles dans votre profil et vos comptes.</p>
+              <dl>
+              <div><dt><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#wallet"></use></svg>Capacité de paiement</dt><dd>Solde disponible et budget prévu, si vous le précisez.</dd></div>
+              <div><dt><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#gem"></use></svg>Poids de la dépense</dt><dd>Montant rapporté au patrimoine et aux revenus connus.</dd></div>
+              <div><dt><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#target"></use></svg>Objectifs</dt><dd>Incidence possible sur les projets renseignés.</dd></div>
+              <div><dt><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#shield-check"></use></svg>Marge de sécurité</dt><dd>Liquidités disponibles au regard des charges déclarées.</dd></div>
+              </dl>
+            </aside>
           </div>
-
+          <section class="analysis-desk ledger panel" id="historyLedger">
+            <div class="ledger-heading">
+              <h2>Historique patrimonial</h2>
+              <div class="ledger-tools">
+                <button class="btn btn-ghost" onclick="exportCSV()"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#file-down"></use></svg>Export CSV global</button>
+                <button class="btn btn-gold" onclick="openModal('addHistorique')"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#plus"></use></svg>Ajouter un relevé</button>
+              </div>
+            </div>
+            <div class="ledger-tools ledger-filters">
+              <input id="historyQuery" type="search" aria-label="Rechercher un relevé" placeholder="Mois, date ou montant…">
+              <select id="historyTrend" aria-label="Filtrer les variations">
+                <option value="">Toutes les variations</option><option value="up">Hausses</option><option value="down">Baisses</option><option value="flat">Stables</option><option value="gap">Intervalles non consécutifs</option>
+              </select>
+              <select id="historyColumn" aria-label="Colonne de détail par compte"></select>
+              <select id="historySort" aria-label="Classer les relevés">
+                <option value="new">Du plus récent</option><option value="old">Du plus ancien</option><option value="high">Total décroissant</option><option value="low">Total croissant</option>
+              </select>
+            </div>
+            <table class="ledger-table" aria-label="Relevés de la période">
+              <thead><tr><th>Mois</th><th>Total</th><th>Variation</th><th>Variation / revenu</th><th id="historyColumnName">Répartition</th><th>Actions</th></tr></thead>
+              <tbody id="historyRows"></tbody>
+            </table>
+            <div class="ledger-heading ledger-foot"><span>— Donnée inconnue ou non applicable · * Intervalle de plusieurs mois</span><div class="ledger-tools" id="historyPages" aria-live="polite"></div></div>
+          </section>
           <div class="panel">
             <div class="panel-header">
               <div class="panel-title">ANALYSE MENSUELLE — DONNÉES MODIFIABLES</div>
@@ -7231,13 +7288,14 @@
     <div class="toast-container" id="toastContainer"></div>
 
     <script src="plots.js?v=133aa22435b105a7"></script>
-    <script src="loading.js?v=d1746ac72f330370"></script>
+    <script src="loading.js?v=3aea9a52ddbab759"></script>
     <script src="movements.js?v=90a17b4fef693108"></script>
     <script src="workspace.js?v=2e3d5036397dd262"></script>
     <script src="settings.js?v=7f6d2ed2b1b1d500"></script>
-    <script src="appearance.js?v=03386ef679e51916"></script>
+    <script src="appearance.js?v=64d03cbdd20c61b1"></script>
     <script src="temple.js?v=005a6e99597faa6f"></script>
     <script src="capital.js?v=d9feb823917b8c11"></script>
+    <script src="analysis.js?v=4a54acba645b13f0"></script>
     <script src="diagnostic.js?v=82b4ad315ffdc3aa"></script>
     <script>
       // Ne jamais injecter de SVG provenant des comptes ou de l’import.
@@ -7942,6 +8000,8 @@
         const wasLoggedIn = currentUserId != null;
         window.restoreSessionBar?.();
         window.capitalView?.clear();
+        window.analysisView?.clear();
+        delete document.getElementById('editHistIdx').dataset.row;
         currentUserId = null;
         sessionGeneration++;
         window.cancelWorkspaceMotion?.();
@@ -10292,8 +10352,7 @@
       // cache optionnel (lu en premier si non vide), mais tout est
       // calculé à la volée et reste SYNCHRONISÉ avec l'historique réel.
       // ────────────────────────────────────────────────────────────
-      function computeIndicatorsFromHistory() {
-        const h = D.history;
+      function computeIndicatorsFromHistory(h = D.history) {
         if (h.length < 2) {
           return { bestVal: null, bestDate: '—', worstVal: null, worstDate: '—', avgEpargne: 0 };
         }
@@ -10581,7 +10640,7 @@
       function renderComptes() {
         populateTxAccountSelect();
         const page=document.getElementById('page-comptes');
-        if(currentUserId && !isMobileView() && window.capitalView){
+        if(currentUserId && !isMobileView() && window.capitalView && themeStyle.getPropertyValue('--capital-layout')){
           try{capitalView.render();return}
           catch{page.classList.remove('capital-ready')}
         }
@@ -11658,6 +11717,11 @@
 
       // ======================== ANALYSE ========================
       function renderAnalyse() {
+        if(currentUserId && !isMobileView() && window.analysisView &&
+          themeStyle.getPropertyValue('--analysis-layout') && themeStyle.getPropertyValue('--capital-layout')){
+          try{analysisView.render();return}
+          catch{document.getElementById('page-analyse').classList.remove('analysis-ready')}
+        }else document.getElementById('page-analyse').classList.remove('analysis-ready');
         const h = D.history;
         const growthData = h.slice(1).map((x,i)=>x.total-h[i].total);
         const {avgEpargne,variationMoyenne}=computeIndicatorsFromHistory();
@@ -12907,6 +12971,7 @@
         const detailOpen = window._expenseDetailsOpen;
 
         resultEl.innerHTML = `
+          <div class="analysis-desk expense-summary"><small>Montant étudié</small><strong>${fmt(montant)}</strong></div>
           <div class="expense-tool-result-header">
             <div class="expense-verdict-badge" data-level="${expenseCssDataLevel(ctxEval.key)}">${uiIcon(finalLevel.icon)} ${finalLevel.label}</div>
             <div class="expense-score">
@@ -13130,9 +13195,20 @@
       function editHistoriqueRow(i) {
         const x = D.history[i];
         if (!x) return;
-        document.getElementById('editHistIdx').value = i;
+        const ref = document.getElementById('editHistIdx');
+        ref.value = i;
+        ref.dataset.row = String(x.id);
         document.getElementById('editHistMois').value = x.m;
         renderHistoriqueAccountFields('edit', historyAccountValuesForRow(x));
+        const incomplete = Math.abs(collectHistoriqueAccountValues('edit').total-x.total) > .005 ||
+          Object.keys(x.accountValues||{}).some(id=>!accountById(id));
+        ref.dataset.incomplete=String(incomplete);
+        if(incomplete){
+          const note=document.createElement('p');
+          note.className='expense-data-warning';
+          note.textContent='Répartition incomplète. Le total enregistré est de '+fmt(x.total)+'. Certains soldes ne figurent pas dans les comptes actuels. Vérifiez le nouveau total avant toute sauvegarde.';
+          document.getElementById('editHistAccountFields').prepend(note);
+        }
         openModal('editHistorique');
       }
 
@@ -13140,15 +13216,17 @@
       async function writeSaveEditHistorique() {
         const generation=sessionGeneration;
         if (!requireLogin()) return;
-        const i = parseInt(document.getElementById('editHistIdx').value);
-        const row = D.history[i];
-        if (!row) return;
+        const ref = document.getElementById('editHistIdx');
+        const row = D.history[parseInt(ref.value)];
+        if (!row || ref.dataset.row!==String(row.id)) return showToast('Historique modifié. Rouvrez ce relevé.', 'error');
         const m = document.getElementById('editHistMois').value.trim();
         const amounts = collectHistoriqueAccountValues('edit');
         if (!m || amounts.count === 0) {
           showToast('Mois et au moins un solde de compte requis', 'error');
           return;
         }
+        if(ref.dataset.incomplete==='true' &&
+          !confirm('Répartition incomplète. Les seuls soldes du formulaire remplaceront le relevé de '+fmt(row.total)+' par '+fmt(amounts.total)+'. Confirmer cette modification ?'))return;
         const monthDate = m !== row.m ? moisLabelToDate(m) : row.month_date;
         if (!monthDate) { showToast('Mois non reconnu. Exemples : « Jan 26 », « Févr. 2026 », « juillet 2025 ».', 'error'); return }
 

@@ -288,7 +288,7 @@ const dataLoad = (() => {
     for(const [sel,key,...extra] of [
       ['#barChart,#donut-legend,#page-projection #projPatrimoinePanel','accounts'],
       ['#accountsList','accounts'],['#ipAccList','accounts'],['#ipTxList','transactions'],['#ipMonthsList','history'],['#objectifsList','objectives'],['.ring-wrap,#projObjectifsPanel','objectives','accounts'],['#txList,#txTable','transactions'],
-      ['#apercuList,#evoStats','history','accounts'],['#analyseStats','history'],['#healthWidget','settings']
+      ['#apercuList,#evoStats','history','accounts'],['#page-analyse:not(.analysis-ready) #analyseStats','history'],['#healthWidget','settings']
     ])document.querySelectorAll(sel).forEach(el=>{
       if(!currentUserId || ready(key,...extra) || (state[key]==='partial' && ['#accountsList','#ipAccList','#ipTxList','#ipMonthsList','#txList,#txTable','#objectifsList'].includes(sel)))el.removeAttribute('data-unavailable');
       else el.dataset.unavailable=state[key]==='loading'?'Chargement…':'Données indisponibles';

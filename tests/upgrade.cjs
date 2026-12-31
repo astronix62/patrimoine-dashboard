@@ -1,4 +1,4 @@
-// Exécuter depuis la racine avec les deux révisions dans l'historique Git.
+// Exécuter depuis la racine avec les trois révisions dans l'historique Git.
 // Aucun routage Playwright (il désactive le cache HTTP). Le SDK et le SW sont réels.
 const {chromium}=require('playwright');
 const {fixture}=require('./session.cjs');
@@ -155,6 +155,22 @@ async function shoot(p,name){
     assert.equal(reads.slice(before).filter(t=>t==='accounts').length,2);
     await fresh.close();
     console.log('PASS mise à niveau depuis f56214b, refus, latence, reprise concurrente dédupliquée');
+    version='582083b';
+    const prior=await b.newContext({...options,storageState:await context.storageState()});
+    const existing=await tab(prior);
+    await ready(existing);
+    await existing.waitForFunction(()=>!!navigator.serviceWorker.controller);
+    assert.equal(await existing.locator('#capitalDesk').count(),0);
+    version=candidate;
+    await existing.reload();
+    await ready(existing);
+    await existing.evaluate(()=>showPage('comptes'));
+    await existing.waitForSelector('.pillar');
+    await existing.evaluate(()=>showPage('analyse'));
+    await existing.waitForSelector('#historyRows tr');
+    assert.equal(await existing.evaluate(()=>charts.catChart.config.type),'doughnut');
+    await prior.close();
+    console.log('PASS mise à niveau 582083b, SW actif, compte existant, temple et analyse');
     const updated=await tab(context,'?mise-a-jour');
     await ready(updated);
     for(const f of ['plots.js','workspace.js','loading.js','desktop-auth.js','settings.js','workspace.css','settings.css']){
