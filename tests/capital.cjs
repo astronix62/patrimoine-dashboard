@@ -116,15 +116,30 @@ if(require.main===module)(async()=>{
     await context.close();
     const no=await start(b,{noCharts:true},{reducedMotion:'no-preference'});
     const performance=await no.p.evaluate(async()=>{
+      const render=temple.render;
+      let budget;
+      temple.render=(...args)=>{
+        const result=render(...args);
+        budget=result.buildMs;
+        return result;
+      };
       showPage('comptes');
+      if(!document.querySelector('.shaft').getAnimations().length){
+        if(!(budget>100) || !document.querySelector('.shaft').clientHeight || !document.querySelector('.plaque b').innerText)
+          throw Error('Piliers absents ou sans mouvement malgré un rendu rapide');
+        return {direct:true,budget};
+      }
       const times=[];
       while(document.querySelector('.shaft').getAnimations().length && times.length<140){
         times.push(await new Promise(requestAnimationFrame));
       }
       return [times.length,Math.round(times.at(-1)-times[0])];
     });
-    assert(performance[0]>2 && performance[1]>0);
-    console.log('Animation sans Chart.js (images, ms, fps)',...performance,Math.round((performance[0]-1)*1000/performance[1]));
+    if(performance.direct)console.log('Affichage direct sans Chart.js (ms)',Math.round(performance.budget));
+    else{
+      assert(performance[0]>2 && performance[1]>0);
+      console.log('Animation sans Chart.js (images, ms, fps)',...performance,Math.round((performance[0]-1)*1000/performance[1]));
+    }
     assert.equal(await no.p.locator('.pillar').count(),5);
     await no.p.evaluate(()=>{window.temple.render=()=>{throw Error()};renderComptes()});
     assert.equal(await no.p.locator('#accountRows tr').count(),8);

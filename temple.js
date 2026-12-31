@@ -18,8 +18,8 @@ window.temple = (() => {
       <g id="t-${key}-cap">
         ${ring(1,2,140,6)}${ring(7,6,132,5)}
         <path d="M12 12H132L113 42H31Z" fill="${paint}"/>
-        ${repeat(17,i=>`<path d="M${18+6.6*i} 13q3 15 6 0" fill="${trim}" stroke="#0008" stroke-width=".7"/>`)}
-        ${repeat(9,i=>`<path d="M${32+9*i} 36q-5 -9 4 -14q8 6 4 14" fill="${trim}" stroke="#0008" stroke-width=".7"/>`)}
+        <path d="${repeat(17,i=>`M${18+6.6*i} 13q3 15 6 0`)}" fill="${trim}" stroke="#0008" stroke-width=".7"/>
+        <path d="${repeat(9,i=>`M${32+9*i} 36q-5 -9 4 -14q8 6 4 14`)}" fill="${trim}" stroke="#0008" stroke-width=".7"/>
         ${[0,1].map(i=>`<g transform="${i?'translate(144) scale(-1 1)':''}">
           <path d="M40 20C18 1 1 17 10 29S33 34 29 24Q26 16 19 21Q14 27 21 28"
             fill="${colors[0]}" stroke="${trim}" stroke-width="4.5" stroke-linecap="round"/>
@@ -29,8 +29,8 @@ window.temple = (() => {
       </g>
       <g id="t-${key}-shaft">
         <path d="M31 0H113L118 200H26Z" fill="${paint}"/>
-        ${repeat(13,i=>`<path d="M${32+i*6.2} 0l${(i-6)*.8} 200" stroke="#000" opacity=".37" stroke-width="4.1"/>
-          <path d="M${34.4+i*6.2} 0l${(i-6)*.8} 200" stroke="${colors[3]}" opacity=".55" stroke-width="1"/>`)}
+        <path d="${repeat(13,i=>`M${32+i*6.2} 0l${(i-6)*.8} 200`)}" stroke="#000" opacity=".37" stroke-width="4.1"/>
+        <path d="${repeat(13,i=>`M${34.4+i*6.2} 0l${(i-6)*.8} 200`)}" stroke="${colors[3]}" opacity=".55" stroke-width="1"/>
         ${key==='stone'?'<path d="M31 57l16-6 7 3 12-6 6 1 20-6 5-6 16-9M32 63l17-12m68 83-10 7-12 1-14 8-2 5-23 4-9 5-18 4m50-13-4 9-17 10" stroke="#dbd6ca" fill="none" opacity=".4" stroke-width=".8"/>':''}
         <path d="M31 0H113L118 200H26Z" fill="url(#t-edge)"/>
       </g>
@@ -78,7 +78,7 @@ window.temple = (() => {
       <path d="M55 126H340V138H55ZM860 126H1145V138H860Z" fill="url(#t-greek)"/>
       <path d="M65 165H1135L1104 181H96Z" fill="url(#t-step)"/>
       <path d="M0 487L134 419H1066L1200 487V560H0" fill="url(#t-marble)"/>
-      ${repeat(19,i=>`<path d="M${165+48*i} 419L${(i-9)*110+600} 560" stroke="#c7a86c" opacity=".14"/>`)}
+      <path d="${repeat(19,i=>`M${165+48*i} 419L${(i-9)*110+600} 560`)}" fill="none" stroke="#c7a86c" opacity=".14"/>
       ${[423,432,447,459].map(y=>`<path d="M0 ${y}H1200" stroke="#edbe75" opacity=".2"/>`).join('')}
       <rect y="466" width="1200" height="94" fill="url(#t-step)"/>
       <rect y="466" width="1200" height="94" fill="url(#t-veins)"/>
@@ -100,13 +100,16 @@ window.temple = (() => {
   }
 
   function render(host,accounts,order){
+    const start=performance.now();
     const result=rank(accounts,order);
     const sig=JSON.stringify([order,getCurrency().code,result.columns.map(({a})=>[a.id,a.name,a.balance])]);
     if(host.dataset.scene===sig)return result;
-    if(!host.querySelector('.capital-scenery'))host.innerHTML=backdrop()+'<div class="colonnade"></div>';
-    const row=host.querySelector('.colonnade');
-    const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches && host.clientWidth>0;
-    const prev=new Map([...row.querySelectorAll('button')].filter(btn=>btn.dataset.account).map(btn=>[btn.dataset.account,{
+    const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches && !!host.closest('.page.active');
+    // Préparer le dessin hors du document et mesurer ensemble les fûts une fois posés.
+    const existing=host.querySelector('.colonnade');
+    const row=existing||document.createElement('div');
+    if(!existing)row.className='colonnade';
+    const prev=new Map([...row.querySelectorAll('button[data-account]')].map(btn=>[btn.dataset.account,{
       left:btn.getBoundingClientRect().left,height:btn.querySelector('.shaft').getBoundingClientRect().height,
       focus:document.activeElement===btn
     }]));
@@ -119,15 +122,28 @@ window.temple = (() => {
            <span class="column-art">${part('cap',49)}${part('shaft',200)}${part('base',36)}</span>
            <span class="plaque"><span>${escHtml(a.name)}</span><b>${fmt(a.balance)}</b></span></button>`;
       }).join('');
-      const nodes=[...row.querySelectorAll('button')].map(btn=>({btn,shaft:btn.querySelector('.shaft'),rect:btn.getBoundingClientRect()}));
-      for(const {btn,shaft,rect} of nodes){
+    }
+    if(!existing){
+      const template=document.createElement('template');
+      template.innerHTML=backdrop();
+      host.replaceChildren(template.content,row);
+    }
+    if(result.columns.length && (animate||prev.size)){
+      const nodes=[...row.querySelectorAll('button')].map(btn=>{
+        const shaft=btn.querySelector('.shaft');
+        return {btn,shaft,h:shaft.clientHeight||1,left:prev.size?btn.getBoundingClientRect().left:0};
+      });
+      // Si la construction dépasse le budget d’interaction, montrer directement
+      // les montants. Réévaluer à chaque changement, sans détecter le navigateur.
+      result.buildMs=performance.now()-start;
+      const play=animate && result.buildMs<=100;
+      for(const {btn,shaft,h,left} of nodes){
         const old=prev.get(btn.dataset.account);
         if(old?.focus)btn.focus({preventScroll:true});
-        if(!animate || !btn.animate)continue;
+        if(!play || !btn.animate)continue;
         const motion={duration:old?740:890,easing:'cubic-bezier(.2,.72,.2,1)'};
-        const h=shaft.clientHeight||1;
         const from=old?.height??0;
-        if(old && old.left!==rect.left)btn.animate([{transform:'translateX('+(old.left-rect.left)+'px)'},{transform:'none'}],motion);
+        if(old && old.left!==left)btn.animate([{transform:'translateX('+(old.left-left)+'px)'},{transform:'none'}],motion);
         shaft.animate([{transform:'scaleY('+from/h+')'},{transform:'none'}],motion);
         btn.querySelector('.cap').animate([{transform:'translateY('+(h-from)+'px)'},{transform:'none'}],motion);
         if(!old)btn.querySelector('.plaque').animate([{opacity:0},{opacity:1}],{...motion,duration:480});

@@ -17,11 +17,12 @@ const engine=process.env.TEST_ENGINE==='webkit'?webkit:chromium;
       const reads=requests.filter(r=>r.method==='GET').length;
       const stats=await p.evaluate(async()=>{
         const frame=()=>new Promise(requestAnimationFrame);
-        let svgMs;
+        let svgMs,buildMs;
         const original=temple.render;
         temple.render=(...args)=>{
           const start=performance.now();
           const rendered=original(...args);
+          buildMs=rendered.buildMs;
           templeScene.getBoundingClientRect();
           svgMs=performance.now()-start;
           return rendered;
@@ -32,19 +33,27 @@ const engine=process.env.TEST_ENGINE==='webkit'?webkit:chromium;
         const col=document.querySelector('.pillar.gold .shaft');
         const animation=col.getAnimations()[0];
         const pageMs=performance.now()-t;
+        if(!animation){
+          if(!(buildMs>100) || !col.clientHeight || !document.querySelector('.pillar.gold .plaque b').innerText)
+            throw Error('Aucun rendu complet');
+          return {svgMs:Math.round(svgMs),pageMs:Math.round(pageMs),direct:true,fps:null};
+        }
         const times=[];
         while(animation && animation.playState!=='finished' && times.length<150)times.push(await frame());
         const duration=times.at(-1)-times[0];
         return {svgMs:Math.round(svgMs),pageMs:Math.round(pageMs),frames:times.length,
           windowMs:Math.round(duration),fps:Math.round(1000*(times.length-1)/duration)};
       });
-      assert(stats.frames>2 && stats.windowMs>0);
+      assert(stats.direct || (stats.frames>2 && stats.windowMs>0));
       assert.deepEqual(errors,[]);
       assert.equal(requests.filter(r=>r.method==='GET').length,reads);
       results.push(stats);
       await context.close();
     }
-    const median=k=>results.map(r=>r[k]).sort((a,b)=>a-b)[2];
+    const median=k=>{
+      const values=results.map(r=>r[k]).filter(Number.isFinite).sort((a,b)=>a-b);
+      return values.length ? (values[Math.floor((values.length-1)/2)]+values[Math.floor(values.length/2)])/2 : null;
+    };
     console.log(JSON.stringify({version:browser.version(),viewport:'1540 × 890',gzip,results,
       medians:{svgMs:median('svgMs'),pageMs:median('pageMs'),fps:median('fps')},reads:0},null,2));
   }finally{await browser.close()}
