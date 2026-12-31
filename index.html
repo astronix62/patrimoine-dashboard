@@ -6576,10 +6576,10 @@
                   <button class="btn btn-ghost" onclick="exportCSV()"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#file-down"></use></svg>Exporter en CSV</button>
                 </div>
                 <div class="settings-row">
-                  <div><h3 class="s-key">Sauvegarde personnelle</h3><p class="s-desc">JSON non chiffré contenant vos données financières. Conservez-le en lieu sûr.</p></div>
-                  <button class="btn btn-ghost" id="portableExport">Exporter en JSON</button>
+                  <div><h3 class="s-key" id="portableTitle">Copies de cet appareil</h3><p class="s-desc" id="portableInfo">Les répartitions et scores conservés dans ce navigateur uniquement. Fichier sensible non chiffré. L’export complet nécessite le service de sauvegarde.</p></div>
+                  <button class="btn btn-ghost" id="portableExport">Exporter les copies locales</button>
                 </div>
-                <div class="settings-row"><div><h3 class="s-key">Vérifier une sauvegarde</h3><p class="s-desc">Aperçu en lecture seule. Aucun envoi de fichier ni restauration.</p></div>
+                <div class="settings-row" id="portableCheck" hidden><div><h3 class="s-key">Vérifier une sauvegarde</h3><p class="s-desc">Aperçu en lecture seule. Aucun envoi de fichier ni restauration.</p></div>
                 <input type="file" id="portableImport" aria-label="Vérifier une sauvegarde" accept=".json"></div>
                 <output id="portableStatus" aria-live="polite"></output>
                 <div class="settings-row sensitive">
@@ -7279,8 +7279,8 @@
     <div class="toast-container" id="toastContainer"></div>
 
     <script src="plots.js?v=133aa22435b105a7"></script>
-    <script src="integrity.js?v=81b6c892cd93de67"></script>
-    <script src="portable.js?v=9d8c1f5a2757cc40"></script>
+    <script src="integrity.js?v=49b6e2d3fe00b025"></script>
+    <script src="portable.js?v=b0cae2c26cc3960f"></script>
     <script src="loading.js?v=684938f3a7495cd0"></script>
     <script src="movements.js?v=6e3da38bb42b3683"></script>
     <script src="workspace.js?v=2e3d5036397dd262"></script>

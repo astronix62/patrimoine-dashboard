@@ -122,6 +122,19 @@ const portable=(()=>{
     const series=Object.fromEntries(Object.entries(readEvoSeriesPrefs()).filter(([k,v])=>id(k)&&typeof v==='boolean'));
     return {theme,order,links,history,scores,series};
   }
+  const title=document.getElementById('portableTitle'),info=document.getElementById('portableInfo');
+  const localText=[title.textContent,info.textContent,save.textContent];
+  function configure(enabled){
+    [title.textContent,info.textContent,save.textContent]=enabled?
+      ['Sauvegarde personnelle','JSON non chiffré contenant vos données financières. Conservez-le en lieu sûr.','Exporter en JSON']:localText;
+    document.getElementById('portableCheck').hidden=!enabled;
+    document.getElementById('portableCheck').style.display=enabled?'':'none';
+  }
+  function download(text,name){
+    const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));
+    const a=document.createElement('a');a.href=url;a.download=name+'-'+localTodayStr()+'.json';a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
   let job=0;
   async function action(file){
     const uid=currentUserId,session=sessionGeneration,seq=++job;
@@ -129,6 +142,24 @@ const portable=(()=>{
     if(!uid)return;
     status.textContent='Vérification en cours…';
     try{
+      // Avant activation du versionnement, exporter uniquement les indices du profil actif.
+      // Format séparé, jamais accepté comme une sauvegarde serveur.
+      if(!integrity.enabled()){
+        check(!file);
+        const {history,scores}=preferences(uid);
+        const months=Object.keys(history).length;
+        if(!months&&!scores.length){
+          status.textContent='Aucune copie locale lisible sur ce navigateur. Vérifiez aussi vos anciens appareils.';
+          return;
+        }
+        const scope=await hash('profil/'+uid);
+        const payload=JSON.stringify({format:'patrimoine-local/1',date:new Date().toISOString(),scope,history,scores});
+        const sha256=await hash(payload);
+        if(!active()||integrity.enabled())return;
+        download(JSON.stringify({payload,sha256}),'patrimoine-local');
+        status.textContent=`Copie locale · ${months} mois et ${scores.length} mesures du score. Les données du serveur ne sont pas incluses.`;
+        return;
+      }
       check(!file||file.size<32000000);
       const {data,error}=await supabaseClient.rpc('portable_data');
       if(!active())return;
@@ -141,9 +172,7 @@ Aucun objet incompatible détecté par les contrôles locaux. Préférences loca
       }else{
         const text=await wrap(data,uid,preferences(uid));
         if(!active())return;
-        const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));
-        const a=document.createElement('a');a.href=url;a.download='patrimoine-'+localTodayStr()+'.json';a.click();
-        setTimeout(()=>URL.revokeObjectURL(url),30000);
+        download(text,'patrimoine');
         status.textContent='Export généré. Vérifiez le fichier avant de le conserver en lieu sûr.';
       }
     }catch{
@@ -152,6 +181,7 @@ Aucun objet incompatible détecté par les contrôles locaux. Préférences loca
   }
   save.onclick=()=>action();
   input.onchange=()=>{if(input.files[0])action(input.files[0])};
-  return {inspect};
+  configure(false);
+  return {inspect,configure};
 })();
 if(typeof module!=='undefined')module.exports=portable;

@@ -5,10 +5,14 @@ const integrity=(()=>{
   const label=h=>(caption[h.phase]||'Ancien relevé')+(h.complete?'':' · détail incomplet');
   let supported=false,draft,reader=0;
   function detect(row){
-    if(row && ['archived_at','revision','measured_at'].some(k=>Object.hasOwn(row,k)))supported=true;
+    if(!supported && row && ['archived_at','revision','measured_at'].some(k=>Object.hasOwn(row,k))){
+      supported=true;
+      if(typeof portable!=='undefined')portable.configure(true);
+    }
   }
   function reset(){
     supported=false;draft=null;reader++;
+    if(typeof portable!=='undefined')portable.configure(false);
     D.archivedAccounts=[];
     for(const id of ['editHistAccountFields','histAccountFields'])el(id).oninput=null;
     for(const id of ['automationLog','coverage','archivedAccounts','portableStatus'])el(id)?.replaceChildren();
@@ -81,7 +85,7 @@ const integrity=(()=>{
       ${h?.captured?'<small>Photographie du '+stamp(h.captured)+'</small>':''}
       ${h?.phase==='manual'?'<small>Dernière correction le '+stamp(h.recorded)+'</small>':''}
       ${h?.unreadable?'<p>Format historique à vérifier. Modification bloquée.</p>':''}
-      ${!supported?'<p>Versionnement serveur non confirmé. Consultation uniquement.</p>':''}
+      ${!supported?(h?'<p>Consultation uniquement jusqu’à l’activation du versionnement. Conservez les copies locales depuis Paramètres.</p>':'<p>Seuls le total et les catégories seront enregistrés sur le serveur. Le détail restera sur cet appareil. Vérifiez tous les soldes avant de confirmer.</p>'):''}
       ${groups.length?'<small>Catégories enregistrées · '+groups.map(([k,v])=>k+' '+v).join(' · ')+'</small>':''}
       ${clues.length?`<details data-clues><summary>Copie locale à vérifier</summary>
         <p>Cette copie peut être ancienne. Vérifiez les identifiants sur vos justificatifs.</p>
@@ -97,7 +101,9 @@ const integrity=(()=>{
     state.inputs=ids.map((_,i)=>el((h?'editHist':'hist')+'Account'+i));
     state.amount=box.querySelector('[data-total]');
     state.cert=box.querySelector('[data-cert]');
-    box.closest('.modal').querySelector('.btn-gold').disabled=!supported||!!h?.unreadable;
+    const readOnly=!!h&&(!supported||h.revision==null||h.unreadable);
+    if(readOnly)for(const input of box.querySelectorAll('input'))input.disabled=true;
+    box.closest('.modal').querySelector('.btn-gold').disabled=readOnly;
     box.oninput=()=>{
       const values=state.inputs.map(read).filter(Boolean);
       total.textContent=values.length&&values.every(v=>decimal.test(v))?format(values.reduce((n,v)=>n+units(v),0n)):'—';
@@ -139,9 +145,55 @@ const integrity=(()=>{
     }
     slot.append(details);
   }
+  // Compatibilité avant migration. Insertion explicite seulement, sans remplacement
+  // de relevé, de copie locale ou de solde inconnu. Jamais de repli après un refus du RPC.
+  async function addBeforeMigration(state,when,next,changes,diff){
+    const fail=message=>showToast(message,'error');
+    if(!state.cert.checked||!D.accounts.length||D.accounts.some(a=>!Object.hasOwn(changes,a.id))||
+       Object.keys(changes).length!==D.accounts.length)
+      return fail('Renseignez et confirmez tous les soldes pour ce nouveau relevé. Un montant inconnu doit rester vide.');
+    const month=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit'}).format(new Date());
+    if(when.slice(0,7)>month)return fail('Le mois ne peut pas être futur.');
+    const groups={livret:0n,banque:0n,especes:0n};
+    let total=0n;
+    for(const a of D.accounts){
+      const n=units(changes[a.id]);
+      total+=n;
+      if(Object.hasOwn(groups,a.type))groups[a.type]+=n;
+    }
+    if(units(next)!==total)return fail('Le total doit correspondre à la somme des soldes.');
+    const key=historyAccountValuesStorageKey();
+    function localCopy(){
+      const raw=localStorage.getItem(key),saved=raw===null?{}:JSON.parse(raw);
+      if(!saved||typeof saved!=='object'||Array.isArray(saved)||Object.keys(saved).some(k=>k.slice(0,7)===when.slice(0,7)))throw Error();
+      return saved;
+    }
+    try{localCopy()}catch{return fail('Copie locale existante ou inaccessible. Aucun enregistrement.')}
+    if(!confirm(['Ajouter le relevé de '+when.slice(0,7),'Total · '+next,...diff,
+      'Seuls les agrégats seront synchronisés. Les soldes par compte resteront dans ce navigateur. Confirmer ?'].join('\n')))return;
+    const {data,error}=await supabaseClient.from('net_worth_history').insert({
+      user_id:currentUserId,month_date:when,month_label:el('histMois').value.trim(),total:next,
+      livret:format(groups.livret),banque:format(groups.banque),especes:format(groups.especes)
+    }).select('id,month_date').single();
+    if(state.session!==sessionGeneration)return;
+    if(error||data?.id==null||data.month_date!==when)return fail('Ajout non confirmé. Relisez les relevés avant toute nouvelle saisie.');
+    try{
+      const saved=localCopy();
+      saved[when]=changes;
+      localStorage.setItem(key,JSON.stringify(saved));
+    }catch{
+      await dataLoad.load(['history']);
+      if(state.session===sessionGeneration)return fail('Total enregistré. Copie locale impossible. Conservez les soldes saisis et ne renvoyez pas ce mois.');
+      return;
+    }
+    await dataLoad.load(['history']);
+    if(state.session!==sessionGeneration)return;
+    if(draft===state)closeModal('addHistorique');
+    showToast(dataLoad.ready('history')?'Relevé ajouté. Pensez à exporter la copie locale.':'Ajout confirmé. Relisez les relevés.');
+  }
   async function save(add,version){
     const state=draft;
-    if(!state||!supported||state.session!==sessionGeneration||!requireLogin())return;
+    if(!state||(!supported&&(!add||version))||state.session!==sessionGeneration||!requireLogin())return;
     const {h,ids,inputs,amount,cert}=state;
     if(!!h===add||h?.unreadable||h&&(!D.history.includes(h)||h.revision==null))return showToast('Rouvrez ce relevé.','error');
     const when=h?.month_date||moisLabelToDate(el('histMois').value.trim());
@@ -173,6 +225,7 @@ const integrity=(()=>{
         diff.push(name(h,id)+' · '+value(before,id)+' → '+v);
       }
     }
+    if(!supported)return addBeforeMigration(state,when,next,changes,diff);
     if(complete!==!!h?.complete)diff.push(complete?'Répartition exhaustive':'Répartition partielle');
     if(h&&!diff.length&&String(h.total)===next&&!version)return showToast('Aucune modification.');
     if(h&&!h.complete)diff.unshift('Répartition initiale incomplète. Les valeurs non renseignées restent inconnues.');
@@ -227,6 +280,10 @@ const integrity=(()=>{
     const host=el('automationLog'),id=++reader;
     if(!currentUserId)return;
     host.textContent='En cours de vérification…';
+    if(!supported&&D.accounts.length&&dataLoad.ready('accounts')){
+      host.textContent='Service non configuré. Aucune clôture automatique ni sauvegarde mensuelle du score. Les copies de cet appareil sont exportables dans Vos données.';
+      return;
+    }
     const {data,error}=await supabaseClient.from('automation_events').select('task,period,outcome,attempted,succeeded')
       .eq('user_id',currentUserId).order('attempted',{ascending:false}).limit(120);
     if(id!==reader)return;
