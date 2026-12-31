@@ -4,14 +4,14 @@ const {start,capture}=require('./capital.cjs');
 const {go}=require('./iphone-v2.cjs');
 const isolated=require('./isolated.cjs');
 const fs=require('node:fs'),assert=require('node:assert/strict');
-isolated(async({a,db,at,tables})=>{
+isolated(async({a,db,at,tables,A})=>{
  const month=i=>new Date(Date.UTC(new Date().getFullYear(),new Date().getMonth()+i,1)).toISOString().slice(0,10);
  await at(month(-10)+'T12:00Z');
- await a(`insert into accounts(id,user_id,name,balance,type) values (1,auth.uid(),'Courant',850,'banque'),
+ await a(`insert into accounts(id,user_id,name,balance,type) overriding system value values (1,auth.uid(),'Courant',850,'banque'),
  (2,auth.uid(),'Réserve',2500,'livret'),(3,auth.uid(),'Voyage',520,'livret'),(4,auth.uid(),'Espèces',92,'especes');
- insert into transactions(user_id,account_id,date,description,amount,type) values(auth.uid(),3,'2024-01-03','Voyage',10,'income');
  insert into settings(user_id,goal,budget,revenu,currency) values(auth.uid(),12000,1150,2100,'EUR');
  insert into profiles(id,charges,situation,horizon) values(auth.uid(),490,'salarie','moyen')`);
+ await db("insert into transactions(user_id,account_id,account_name,date,description,amount,type) values($1,3,'Voyage','2024-01-03','Voyage',10,'income')",A);
  for(let i=-9;i<=0;i++){
    if(i===-5)continue;
    await at(month(i)+'T12:00Z');
@@ -69,7 +69,24 @@ isolated(async({a,db,at,tables})=>{
     await p.evaluate(()=>{window.keep=D.scoreHistory;D.scoreHistory=D.scoreHistory.slice(-1);renderHealthDashboard()});
     assert.equal(await p.locator('.history-point').count(),1);
     assert.equal(await p.locator('.history-plot polyline').count(),0);
-    await p.evaluate(()=>{D.scoreHistory=window.keep;closeModal('health');editHistoriqueRow(0)});
+    await p.evaluate(()=>{
+      D.scoreHistory=window.keep;closeModal('health');
+      localStorage.setItem(historyAccountValuesStorageKey(),JSON.stringify({[D.history[1].month_date]:{1:120,2:0,3:50,97:51}}));
+      return dataLoad.load(['history']);
+    });
+    await p.evaluate(()=>editHistoriqueRow(1));
+    await p.click('[data-clues] summary');
+    await p.fill('#editHistAccountFields [data-total]','221');
+    await p.click('[data-preview]');
+    assert.deepEqual(await p.evaluate(()=>[D.history[1].accountValues,editHistAccount0.value,editHistAccount1.value,
+      document.querySelector('#editHistAccountFields [data-cert]').checked]),[null,'120','0',false]);
+    await p.fill('#editHistAccount0','101.50');
+    await p.click('[data-preview]');
+    assert.equal(await p.inputValue('#editHistAccount0'),'101.50');
+    assert((await p.textContent('[data-clues]')).includes('97'));
+    if(mobile)await p.locator('[data-preview]').evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}));
+    await screen('07-Copie-locale');
+    await p.evaluate(()=>{closeModal('editHistorique');editHistoriqueRow(0)});
     await screen('03-Correction');
     await p.click('#modal-editHistorique .btn-gold');
     assert.equal(requests.filter(r=>r.table==='revise_month').length,0);

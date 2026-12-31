@@ -6,23 +6,26 @@ isolated(async({a,b,A,B,db,connect,at,tables})=>{
  const get=(date,q=a)=>q.one('select * from net_worth_history where month_date=$1',date);
  const dec='2023-12-01',jan='2024-01-01',oct='2023-10-01',nov='2023-11-01';
  const initial=await get(oct);
- await a("insert into accounts(id,user_id,name,type,balance) values (1,auth.uid(),'Test','banque',10.10),(2,auth.uid(),'Livret','livret',5)");
- await b("insert into accounts(id,user_id,name,type,balance) values (3,auth.uid(),'Autre','banque',15)");
+ await a("insert into accounts(id,user_id,name,type,balance) overriding system value values (1,auth.uid(),'Test','banque',10.10),(2,auth.uid(),'Livret','livret',5)");
+ await b("insert into accounts(id,user_id,name,type,balance) overriding system value values (3,auth.uid(),'Autre','banque',15)");
  assert.equal((await get(dec)).phase,'open');
  await a("update accounts set balance=11.11 where id=1");
  assert.equal((await get(dec)).total,'16.11');
- await a("insert into transactions(user_id,account_id,amount,type) values(auth.uid(),2,5,'income')");
- await a("insert into objectives(id,user_id,target,current,is_main,account_id) values(1,auth.uid(),100,10,true,'1')");
+ const tx="insert into transactions(user_id,account_id,account_name,description,date,amount,type) values(auth.uid(),2,'Livret','Test','2023-10-01',5,'income')";
+ await assert.rejects(a(tx),/Mouvement atomique/);
+ await db(tx.replace('auth.uid()','$1'),A);
+ await assert.rejects(a("update transactions set amount=1"),/Mouvement atomique/);
+ await a("insert into objectives(id,user_id,name,target,current,is_main,account_id) overriding system value values(1,auth.uid(),'Cible',100,10,true,'1')");
  await a("insert into settings(user_id,revenu,budget,currency) values(auth.uid(),100,60,'EUR')");
  await a("insert into profiles(id,horizon,situation) values(auth.uid(),'long','etudiant')");
- await a("insert into notification_prefs(user_id) values(auth.uid());insert into transaction_categories values(auth.uid(),'Test');insert into account_types values(auth.uid(),'test','Test')");
+ await a("insert into notification_prefs(user_id) values(auth.uid());insert into transaction_categories(user_id,label) values(auth.uid(),'Test');insert into account_types(user_id,value,label) values(auth.uid(),'test','Test')");
  await at('2023-12-31T22:59:59Z');
  await a('update accounts set balance=15.70 where id=1');
  await at('2023-12-31T23:00:00Z');
  await a('update accounts set balance=20 where id=1');
  const frozen=await get(dec);
  assert.equal(frozen.phase,'closed');assert.equal(frozen.account_values[1],'15.70');
- assert.equal((await get(jan)).total,'25');
+ assert.equal((await get(jan)).total,'25.00');
  await Promise.all([daily(),sys('select coffre.daily()')]);await daily();
  assert.equal((await get(dec,b)).phase,'closed');
  assert.equal((await a('select * from score_history')).length,3);
@@ -30,7 +33,7 @@ isolated(async({a,b,A,B,db,connect,at,tables})=>{
  assert.equal((await b('select * from score_history')).length,1);
  for(const sql of [
   "update accounts set name='Renommé' where id=1","update accounts set type='livret' where id=1",
-  "insert into accounts(id,user_id,name,type,balance) values(4,auth.uid(),'Nouveau','livret',0)",
+  "insert into accounts(id,user_id,name,type,balance) overriding system value values(4,auth.uid(),'Nouveau','livret',0)",
   "update accounts set balance=0 where id=2","select archive_account('2',true)","select archive_account('2',false)",
   "select archive_account('2',true)","update settings set revenu=120"]){
    await a(sql);assert.deepEqual(await get(dec),frozen);assert.deepEqual(await get(oct),initial);

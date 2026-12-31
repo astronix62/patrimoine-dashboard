@@ -4,14 +4,14 @@ const isolated=require('./isolated.cjs'),{inspect,wrap}=require('../portable.js'
 const assert=require('node:assert/strict');
 const dump=async a=>(await a.one('select portable_data() as raw')).raw;
 isolated(async({a,A,B,at,db})=>{
- await a(`insert into accounts(id,user_id,name,type,balance) values (1,auth.uid(),'Test','banque',17.12),(2,auth.uid(),'Clos','livret',0);
- insert into transactions(id,user_id,account_id,amount,date,type,description) values(1,auth.uid(),2,50,'2023-10-10','income','Exemple');
- insert into objectives(id,user_id,account_id,name,target,current,is_main) values(1,auth.uid(),'1','Test',1000,17.12,true);
+ await a(`insert into accounts(id,user_id,name,type,balance) overriding system value values (1,auth.uid(),'Test','banque',17.12),(2,auth.uid(),'Clos','livret',0);
+ insert into objectives(id,user_id,account_id,name,target,current,is_main) overriding system value values(1,auth.uid(),'1','Test',1000,17.12,true);
  insert into profiles(id,charges,situation) values(auth.uid(),55,'salarie');
  insert into settings(user_id,revenu,budget) values(auth.uid(),1500,100);
- insert into account_types values(auth.uid(),'fonds','Fonds');
- insert into transaction_categories values(auth.uid(),'Trajet');
+ insert into account_types(user_id,value,label) values(auth.uid(),'fonds','Fonds');
+ insert into transaction_categories(user_id,label) values(auth.uid(),'Trajet');
  insert into notification_prefs(user_id,notif_objectif) values(auth.uid(),true)`);
+ await db("insert into transactions(id,user_id,account_id,account_name,amount,date,type,description) overriding system value values(1,$1,2,'Clos',50,'2023-10-10','income','Exemple')",A);
  await a("select archive_account('2',true)");
  await a("select revise_month('1',0,'2023-10-01','220','{\"1\":\"33\"}',false)");
  await at('2024-01-03T02:00Z');await db('select coffre.daily()');
@@ -48,17 +48,22 @@ isolated(async({a,A,B,at,db})=>{
          const owner=name==='profiles'?'id':'user_id';
          // La liste de tables et le propriétaire viennent exclusivement du programme de test.
          const version=name==='accounts'?",'archived_at',null":name==='history_versions'?",'previous', (v->'previous')||jsonb_build_object('user_id',$2::uuid)":"";
-         await admin(`insert into public.${name} select (jsonb_populate_record(null::public.${name},
-           v||jsonb_build_object('${owner}',$2::uuid${version}))).* from jsonb_array_elements($1::jsonb->'${name}') v`,checked.raw,recipient);
+         // Colonnes vérifiées par inspect et par l’empreinte indépendante. Laisser les autres valeurs par défaut.
+         const keys=Object.keys(JSON.parse(checked.raw)[name][0]);
+         assert(keys.every(k=>/^[a-z_]+$/.test(k)));
+         const fields=[owner,...keys].map(k=>'"'+k+'"').join(',');
+         await admin(`insert into public.${name} (${fields}) overriding system value select r.${fields.replaceAll(',',',r.')}
+           from jsonb_array_elements($1::jsonb->'${name}') v,
+           lateral jsonb_populate_record(null::public.${name},v||jsonb_build_object('${owner}',$2::uuid${version})) r`,checked.raw,recipient);
          if(fail&&name==='settings')await admin('select 1/0');
        }
        await admin(`update accounts set archived_at=(r->>'archived_at')::timestamptz from jsonb_array_elements($1::jsonb->'accounts') r where accounts.id::text=r->>'id' and r->>'archived_at' is not null`,checked.raw);
-       for(const n of ['transactions','net_worth_history']){
+       await admin('set constraints all immediate');
+       for(const n of ['accounts','objectives','transactions','net_worth_history']){
          const value=(await admin.one(`select max(id)+1 as next from ${n}`)).next;
-         assert(Number.isSafeInteger(value));
+         assert(/^[0-9]+$/.test(value));
          await admin(`alter table ${n} alter column id restart with ${value}`);
        }
-       await admin('set constraints all immediate');
        await admin(`set local test.uid='${recipient}'`);
        assert.equal(await dump(admin),raw);
        await admin('commit');

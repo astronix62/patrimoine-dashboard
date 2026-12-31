@@ -90,7 +90,7 @@ const dataLoad = (() => {
         objectiveAccountIdColumn=!!row && Object.hasOwn(row,'account_id');
         list(o=>valid(o,['target','current']) && amount(o.target)>0 && typeof o.name==='string',
           o=>({id:o.id,name:o.name,target:amount(o.target),current:amount(o.current),date:o.target_date,
-            color:o.color,isMain:o.is_main===true,accountId:o.account_id??links[String(o.id)]??null}));
+            color:o.color,isMain:o.is_main===true,localLink:o.account_id==null && links[String(o.id)]!=null,accountId:o.account_id??links[String(o.id)]??null}));
         applySavedObjectiveOrder(D.objectives,rows);
         if(D.objectives.filter(o=>o.isMain).length>1)state[key]='partial';
         break;

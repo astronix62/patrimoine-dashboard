@@ -7279,9 +7279,9 @@
     <div class="toast-container" id="toastContainer"></div>
 
     <script src="plots.js?v=133aa22435b105a7"></script>
-    <script src="integrity.js?v=fcc2dffe1a6598b0"></script>
-    <script src="portable.js?v=2699ae661bd5e5bf"></script>
-    <script src="loading.js?v=d47caf68b14a9e60"></script>
+    <script src="integrity.js?v=81b6c892cd93de67"></script>
+    <script src="portable.js?v=9d8c1f5a2757cc40"></script>
+    <script src="loading.js?v=684938f3a7495cd0"></script>
     <script src="movements.js?v=6e3da38bb42b3683"></script>
     <script src="workspace.js?v=2e3d5036397dd262"></script>
     <script src="settings.js?v=f2dd07b308463e36"></script>
@@ -10052,8 +10052,6 @@
               ? 'linear-gradient(90deg,var(--red),var(--amber))'
               : 'var(--red)';
         }
-
-        // Historique mensuel du score (repli local si la table est absente).
 
         return breakdown;
       }
@@ -13612,6 +13610,7 @@
         obj.current = current;
         obj.date = date;
         obj.accountId = accountId;
+        obj.localLink = accountId!=null && !integrity.enabled();
         storeObjectiveAccountLink(obj.id, accountId);
         closeModal('editObjectif');
         // Re-render l'anneau d'objectif ET recalculer le score

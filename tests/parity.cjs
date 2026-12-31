@@ -6,16 +6,16 @@ isolated(async({a,A,db})=>{
  const browser=await chromium.launch();
  try{
   const {p,errors}=await start(browser);
-  await a(`insert into accounts(id,user_id,name,balance,type) values
+  await a(`insert into accounts(id,user_id,name,balance,type) overriding system value values
    (1,auth.uid(),'Test',42.71,'banque'),(2,auth.uid(),'Autre',-33.01,'especes'),(3,auth.uid(),'Livret',205.87,'livret');
    insert into profiles(id) values(auth.uid());insert into settings(user_id) values(auth.uid());
-   insert into objectives(id,user_id,target,current,is_main) values(1,auth.uid(),300,75,true)`);
+   insert into objectives(id,user_id,name,target,current,is_main) overriding system value values(1,auth.uid(),'Cible',300,75,true)`);
   let count=0;
   for(let mode=0;mode<5;mode++){
-    if(mode===1)await db(`insert into net_worth_history(user_id,month_date,total)
-      select $1,'2021-01-01'::date+i*interval '1 month', 10+(i*101%7)*54.33 from generate_series(0,22) i`,A);
+    if(mode===1)await db(`insert into net_worth_history(user_id,month_label,month_date,total)
+      select $1,'Essai','2021-01-01'::date+i*interval '1 month', 10+(i*101%7)*54.33 from generate_series(0,22) i`,A);
     await a('update objectives set is_main=$1,account_id=$2',mode!==0,[null,'1','__total__',null,null][mode]);
-    await a('update settings set revenu=$1,budget=$2,goal=$3',[0,500,1300,50,0][mode],mode===0?0:63.12,mode===0?null:900);
+    await a('update settings set revenu=$1,budget=$2,goal=$3',[0,500,1300,50,0][mode],mode===0?0:63.12,mode===0?0:900);
     if(mode===3)await a("update accounts set type='livret' where id=2");
     if(mode===4)await a("update accounts set balance=-34.67 where id=1");
     const values=JSON.parse((await a.one('select portable_data() data')).data);

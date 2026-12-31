@@ -5,12 +5,12 @@ const portable=(()=>{
     accounts:'id name type bank icon balance archived_at',
     transactions:'id account_id account_name date description category amount type',
     objectives:'id name target current target_date color is_main account_id sort_order',
-    net_worth_history:'id month_date month_label total livret banque especes account_values snapshot revision phase complete captured_at recorded_at',
+    net_worth_history:'id month_date month_label total livret banque especes account_values snapshot revision phase complete captured_at recorded_at created_at',
     history_versions:'entry revision saved_at action restored_from previous',
-    score_history:'month score goal epargne coussin regularite diversite method measured_at period details',
+    score_history:'month score goal epargne coussin regularite diversite method measured_at period details created_at',
     profiles:'prenom situation age charges horizon',settings:'revenu budget goal currency date_format',
     account_types:'value label',transaction_categories:'label',
-    notification_prefs:'push_enabled notif_mensuel notif_objectif notif_hebdo'
+    notification_prefs:'push_enabled notif_mensuel notif_objectif notif_hebdo last_mensuel_sent last_hebdo_sent'
   };
   const names=Object.keys(columns);
   const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -22,7 +22,7 @@ const portable=(()=>{
   const id=v=>typeof v==='string'?/^[\w.-]{1,100}$/.test(v):Number.isSafeInteger(v);
   const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
   function money(n){
-    check(['string','number'].includes(typeof n)&&/^-?\d+(?:\.\d+)?$/.test(String(n))&&Math.abs(Number(n))<1e14,'Montant invalide');
+    check(['string','number'].includes(typeof n)&&/^-?\d{1,12}(?:\.\d{1,2})?$/.test(String(n)),'Montant invalide');
   }
   function parse(raw){
     check(typeof raw==='string'&&raw.length<=25000000);

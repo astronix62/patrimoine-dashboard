@@ -16,7 +16,23 @@ select p.oid::regprocedure,p.prosecdef,pg_get_userbyid(p.proowner),
 from pg_proc p where p.pronamespace='public'::regnamespace;
 select tgrelid::regclass,tgname,tgfoid::regprocedure,tgenabled from pg_trigger where not tgisinternal;
 select name,installed_version from pg_available_extensions where name in ('pg_cron','pg_net');
--- Si installé et autorisé, séparément : select active,schedule,count(*) from cron.job group by 1,2;
+-- Contrôles de couverture sans lire ni imprimer de montant individuel.
+select count(*) as releves,
+ count(*)-count(distinct (user_id,date_trunc('month',month_date::timestamp))) as doublons_mensuels,
+ count(*) filter(where extract(day from month_date)<>1) as autres_jours,
+ count(*) filter(where total=livret+banque+especes) as concordants,
+ count(*) filter(where jsonb_typeof(to_jsonb(n)->'account_values')='object') as avec_detail
+from public.net_worth_history n;
+select (select count(*) from public.score_history) as mesures,
+ (select count(*) from pg_policies where schemaname='public' and tablename='score_history') as politiques,
+ (select count(*) from public.transactions t where t.account_id is not null and not exists
+    (select from public.accounts a where a.id=t.account_id and a.user_id=t.user_id)) as liens_invalides;
+select r.rolname,r.rolbypassrls,count(*) filter(where has_table_privilege(r.oid,c.oid,'truncate')) as tables_truncate
+from pg_roles r cross join pg_class c where r.rolname in ('anon','authenticated','service_role')
+ and c.relnamespace='public'::regnamespace and c.relkind='r' group by 1,2;
+-- Si pg_cron est installé, avec accès autorisé seulement, sans commande ni journal brut :
+-- select j.active,j.schedule,d.status,count(d.runid) from cron.job j left join cron.job_run_details d
+-- on j.jobid=d.jobid and d.start_time>=now()-interval '14 days' group by j.jobid,j.active,j.schedule,d.status;
 rollback;
 
 -- Seulement dans la session authentifiée du propriétaire concerné. Sans auth.uid(), aucun résultat.

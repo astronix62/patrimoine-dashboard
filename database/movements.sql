@@ -57,7 +57,7 @@ begin
   end if;
   for elem in select value from jsonb_array_elements(items) loop
     item:=jsonb_populate_record(null::public.transactions,elem);
-    if item.amount is null or item.amount<=0 or item.amount::text in ('NaN','Infinity')
+    if item.amount is null or item.amount<>(elem->>'amount')::numeric or item.amount<>round(item.amount,2) or item.amount<=0 or item.amount::text in ('NaN','Infinity')
       or item.type is null or item.type not in ('income','expense')
       or item.date is null or coalesce(trim(item.description),'')='' then
       raise exception 'Mouvement invalide';
