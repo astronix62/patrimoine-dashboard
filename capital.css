@@ -52,7 +52,7 @@
 .capital-amount { font-size:34px; margin:16px 0; font-variant-numeric:tabular-nums; color:var(--gold-light) }
 #modal-accountDetail .modal-actions { flex-wrap:wrap }
 @media (min-width:769px) {
-  html:not(.is-mobile) #page-comptes.capital-ready > :not(#capitalDesk) { display:none }
+  html:not(.is-mobile) #page-comptes.capital-ready > :not(#capitalDesk,#archivedAccounts) { display:none }
   html:not(.is-mobile) .capital-ready #capitalDesk { display:grid; gap:calc(var(--space)*1.5) }
 }
 .capital-front {

@@ -84,6 +84,7 @@ async function desktop(browser) {
       const date=new Date();
       return {month:new Date(Date.UTC(date.getFullYear(),date.getMonth()-9+i,1)).toISOString().slice(0,10),score};
     });
+    D.scoreHistory.push({month:localTodayStr(),score:84});
     renderOverview();
   });
   await p.focus('#scoreMini');

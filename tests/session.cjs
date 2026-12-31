@@ -6,7 +6,7 @@ const fixture=()=>({
   accounts:[{id:1,name:'Courant',balance:4500,type:'banque'},{id:2,name:'Réserve',balance:7500,type:'livret'},{id:3,name:'Fonds',balance:1400,type:'fonds'}],
   account_types:[{value:'fonds',label:'Fonds privé'}],
   transactions:[{id:8,date:'2026-02-01',account_id:1,amount:35,type:'expense',description:'Transport',category:'Trajet'}],
-  net_worth_history:[10000,11000,10500,12000,12000].map((total,i)=>({id:i+1,month_date:'2026-0'+(i+1)+'-01',month_label:'Mois '+(i+1),total,livret:7000,banque:total-7000,especes:0})),
+  net_worth_history:[10000,11000,10500,12000,12000].map((total,i)=>({id:i+1,month_date:'2026-0'+(i+1)+'-01',month_label:'Mois '+(i+1),total,account_values:i===4?{1:total-7000,2:7000}:null,livret:7000,banque:total-7000,especes:0})),
   objectives:[{id:11,name:'Projet',target:18000,current:12000,is_main:true,color:'#C8A84B',account_id:null,sort_order:0}],
   settings:[{revenu:2600,budget:1500,goal:22000,currency:'EUR'}],
   profiles:[{prenom:'Lou',situation:'salarie',charges:900,horizon:'moyen'}],
@@ -14,6 +14,7 @@ const fixture=()=>({
 });
 async function openSession(browser, options={}, device={}) {
   const context=await browser.newContext({viewport:{width:1540,height:784},reducedMotion:'reduce',serviceWorkers:'block',...device});
+  if(options.iphone)await context.addInitScript(()=>localStorage.setItem('patrimoine_iphone_ui','v2'));
   const p=await context.newPage(), requests=[], errors=[];
   p.setDefaultTimeout(9000);
   p.on('pageerror',err=>errors.push(err.name+' '+err.message.slice(0,70)));
@@ -44,7 +45,7 @@ async function openSession(browser, options={}, device={}) {
       return reply({});
     }
     if(method!=='GET' && options.write){
-      const result=options.write(table,method,req.postDataJSON(),url.searchParams);
+      const result=await options.write(table,method,req.postData()?req.postDataJSON():null,url.searchParams);
       if(result)return reply(result.data,result.status);
     }
     const rows=data[table]||[];
@@ -59,6 +60,7 @@ async function openSession(browser, options={}, device={}) {
   };
   await context.route('**/*',r=>respond(r).catch(()=>r.abort().catch(()=>{})));
   await p.goto(origin);
+  if(device.isMobile && !await p.isVisible('#authModal.show'))await p.evaluate(()=>document.getElementById('openAuth').click());
   await p.waitForSelector('#authModal.show');
   const login=async()=>{
     await p.fill('#loginEmail',user.email);

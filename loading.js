@@ -61,7 +61,10 @@ const dataLoad = (() => {
     switch(key){
       case 'accounts':
         list(a=>valid(a,['balance']) && typeof a.name==='string' && a.type,
-          a=>({id:a.id,name:a.name,balance:amount(a.balance),type:a.type,bank:a.bank,icon:a.icon}));
+          a=>({id:a.id,name:a.name,balance:amount(a.balance),type:a.type,bank:a.bank,icon:a.icon,archived_at:a.archived_at}));
+        D.archivedAccounts=D.accounts.filter(a=>a.archived_at);
+        D.accounts=D.accounts.filter(a=>!a.archived_at);
+        integrity.detect(row);
         break;
       case 'transactions':
         list(t=>valid(t,['amount']) && amount(t.amount)>0 && typeof t.date==='string' && validImportDate(t.date) && ['income','expense'].includes(t.type),
@@ -69,16 +72,17 @@ const dataLoad = (() => {
         break;
       case 'history': {
         const saved=readHistoryAccountValues(), months=new Set();
-        historyAccountValuesColumn=!row || Object.hasOwn(row,'account_values');
+
         list(r=>{
           const month=String(r.month_date).slice(0,7);
           if(!valid(r,['total']) || ['livret','banque','especes'].some(k=>r[k]!=null && amount(r[k])===null) || !/^\d{4}-(0[1-9]|1[012])$/.test(month) || months.has(month))return false;
           months.add(month);
           return true;
         },h=>({id:h.id,month_date:h.month_date,m:h.month_label||h.month_date,total:amount(h.total),
-          livret:amount(h.livret),banque:amount(h.banque),esp:amount(h.especes),
-          accountValues:normalizeHistoryAccountValues(h.account_values)||
-            (h.account_values!=null?{}:saved[String(h.month_date)]||null)}));
+          livret:h.snapshot?.legacyGroups?null:amount(h.livret),banque:h.snapshot?.legacyGroups?null:amount(h.banque),
+          esp:h.snapshot?.legacyGroups?null:amount(h.especes),
+          ...integrity.decode(h,saved[String(h.month_date)])}));
+        integrity.detect(row);
         break;
       }
       case 'objectives': {
@@ -105,6 +109,7 @@ const dataLoad = (() => {
           || (row.currency && !Object.hasOwn(CURRENCY_MAP,row.currency)))) state[key]='partial';
         break;
       case 'scores':
+        integrity.detect(row);
         D.scoreHistory=mergeScoreHistory(rows.map(r=>({...r,score:amount(r.score)})).filter(r=>r.score!==null && r.score>=0 && r.score<=100),readScoreHistoryLocal());
         break;
       case 'accountTypes': D.accountTypes=[...DEFAULT_ACCOUNT_TYPES,...rows]; break;
@@ -116,7 +121,14 @@ const dataLoad = (() => {
     }
     if(['accounts','transactions','objectives'].includes(key) && ready('accounts')){
       const byId=new Map(D.accounts.map(a=>[String(a.id),a]));
-      if(key!=='objectives')for(const t of D.transactions)t.account=byId.get(String(t.account_id))?.name??t.account;
+      if(key!=='objectives'){
+        const archived=new Map((D.archivedAccounts||[]).map(a=>[String(a.id),a]));
+        for(const t of D.transactions){
+          const id=String(t.account_id);
+          t.archived=archived.has(id);
+          t.account=byId.get(id)?.name??t.account??archived.get(id)?.name;
+        }
+      }
       // Dériver les montants liés en mémoire. Aucun rattrapage distant à la connexion.
       if(key!=='transactions')for(const o of D.objectives){
         const value=o.accountId===TOTAL_ACCOUNT_ID?getTotal():byId.get(String(o.accountId))?.balance;
@@ -220,7 +232,6 @@ const dataLoad = (() => {
           ? 'HTTP '+error.status : error.message==='Délai dépassé'?'délai dépassé':'lecture impossible';
         if(key==='scores'){
           D.scoreHistory=readScoreHistoryLocal();
-          scoreHistoryTableMissing=['42P01','PGRST205'].includes(error.code);
         }
       }).finally(()=>{
         if(!current())return;

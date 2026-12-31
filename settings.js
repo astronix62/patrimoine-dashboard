@@ -24,6 +24,7 @@ const settingsUI = (() => {
       sections[i].hidden = !current;
     });
     selector.selectedIndex = index;
+    if (changed && sections[index].id==='prefs-automation') integrity.events();
     if (focus) tabs[index].focus();
     if (changed && sections[index].closest('.page.active') && currentUserId) window.enterWorkspace?.(sections[index], 'section');
   }

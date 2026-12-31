@@ -1,6 +1,6 @@
 // Compatibilité avec les bases sans RPC. Activer uniquement après validation
 // du schéma, des politiques et du déploiement de database/movements.sql.
-const useMovementRPC = false;
+
 const movementGuard = (() => {
   const panel=document.getElementById('movementStatus');
   let active=null, issue='';
@@ -22,7 +22,7 @@ const movementGuard = (() => {
       if(active || dataLoad.busy())return;
       const session=sessionGeneration;
       verify.disabled=true;
-      await dataLoad.load(['accounts','transactions','objectives']);
+      await dataLoad.load(['accounts','transactions','objectives',...(integrity.enabled()?['history']:[])]);
       if(session!==sessionGeneration)return;
       verify.disabled=false;
       if(!dataLoad.ready('accounts','transactions','objectives'))return;
@@ -62,6 +62,7 @@ const movementGuard = (() => {
     }
   }
   async function commit(rows,old=null){
+    const useMovementRPC=integrity.enabled();
     const job=active;
     if(!job || job.generation!==sessionGeneration)return false;
     const current=()=>active===job && job.generation===sessionGeneration;
@@ -120,7 +121,7 @@ const movementGuard = (() => {
     if(!current())return false;
     const inserted=Array.isArray(result.data)?result.data:[result.data];
     if(useMovementRPC || (!old && (inserted.length!==rows.length || !inserted.every(t=>t?.id!=null)))){
-      await dataLoad.load(['accounts','transactions','objectives']);
+      await dataLoad.load(['accounts','transactions','objectives',...(integrity.enabled()?['history']:[])]);
       if(!current())return false;
     }else{
       if(old) D.transactions=D.transactions.filter(t=>t!==old);
@@ -148,6 +149,7 @@ async function conditionalBalance(account,values){
     showToast('Solde non confirmé. Vérifiez le compte avant de poursuivre.','error');
     return false;
   }
+  if(integrity.enabled())void dataLoad.load(['history']);
   return true;
 }
 async function applyBalanceChange(account,change){

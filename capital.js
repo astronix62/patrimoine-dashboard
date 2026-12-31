@@ -38,14 +38,14 @@ window.ledgerView = (() => {
   }
   function controls(kind,id,label){
     const btn=(action,icon,text)=>`<button type="button" class="action-btn ${icon==='trash-2'?'del':''}" data-edit="${action}" data-id="${escHtml(id)}" aria-label="${text} · ${escHtml(label)}" title="${text}">${uiIcon(icon)}</button>`;
-    return `<div class="action-btns">${btn(kind,'pencil','Modifier')}${btn('-'+kind,'trash-2','Supprimer')}</div>`;
+    return `<div class="action-btns">${btn(kind,'pencil','Modifier')}${kind==='history'?'':kind==='account'?btn('-account','package','Archiver'):btn('-'+kind,'trash-2','Supprimer')}</div>`;
   }
   function dispatch(btn){
     const action=btn.dataset.edit;
     const [rows,edit,remove]={
       account:[D.accounts,editAccount,deleteAccount],
       transaction:[D.transactions,editTransaction,deleteTx],
-      history:[D.history,editHistoriqueRow,deleteHistoriqueRow]
+      history:[D.history,editHistoriqueRow]
     }[action.replace('-','')];
     const index=rows.findIndex(a=>String(a.id)===btn.dataset.id);
     if(index>=0)(action.startsWith('-')?remove:edit)(index);
@@ -105,7 +105,7 @@ window.capitalView=(()=>{
     const msg=missing(['transactions']);
     const term=search(value('txQuery'));
     const matches=msg?[]:D.transactions.filter(t=>recent ||
-      ((!value('txByAccount')||String(transactionAccount(t)?.id)===value('txByAccount')) &&
+      ((!value('txByAccount')||String(t.account_id??transactionAccount(t)?.id)===value('txByAccount')) &&
       (!value('txByCategory')||t.cat===value('txByCategory')) &&
       (!value('txByType')||t.type===value('txByType')) &&
       (!value('txFrom')||t.date>=value('txFrom'))&&(!value('txTo')||t.date<=value('txTo'))&&
@@ -117,7 +117,7 @@ window.capitalView=(()=>{
     for(const b of host.querySelectorAll('[data-tx-tab]'))b.setAttribute('aria-pressed',String((b.dataset.txTab==='recent')===recent));
     find('ledgerTxRows').innerHTML=entries.map(t=>`<tr>
       <td>${date(t.date)}</td><td>${escHtml(t.desc||'—')}<small>${escHtml(t.account||'Compte non associé')}</small></td>
-      <td>${escHtml(t.cat||'—')}</td><td class="ledger-number">${amount(t)}</td><td>${controls('transaction',t.id,t.desc)}</td></tr>`).join('')||
+      <td>${escHtml(t.cat||'—')}</td><td class="ledger-number">${amount(t)}</td><td>${t.archived?'Compte archivé':controls('transaction',t.id,t.desc)}</td></tr>`).join('')||
       empty(5,msg||(invalid?'Vérifiez les dates de la période.':D.transactions.length?'Aucun résultat':'Aucune transaction enregistrée'));
   }
   function detail(id){
@@ -145,7 +145,7 @@ window.capitalView=(()=>{
   function render(){
     const types=[...new Set(D.accounts.map(a=>a.type))];
     options(find('accountType'),types.map(t=>[t,accTypeLabel(t)]),'Tous les types');
-    options(find('txByAccount'),D.accounts.map(a=>[a.id,accountLabel(a)]),'Tous les comptes');
+    options(find('txByAccount'),[...D.accounts,...D.archivedAccounts||[]].map(a=>[a.id,accountLabel(a)+(a.archived_at?' · archivé':'')]),'Tous les comptes');
     const cats=[...new Set(D.transactions.map(t=>t.cat).filter(Boolean))].sort();
     options(find('txByCategory'),cats.map(c=>[c,c]),'Toutes les catégories');
     renderAccounts();

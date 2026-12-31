@@ -1,0 +1,228 @@
+// L'identité d'une série est l'identifiant au relevé. Pas de rapprochement par nom ou par type.
+const integrity=(()=>{
+  const el=id=>document.getElementById(id);
+  const caption={open:'Provisoire',closed:'Clôturé',manual:'Corrigé manuellement'};
+  const label=h=>(caption[h.phase]||'Ancien relevé')+(h.complete?'':' · détail incomplet');
+  let supported=false,draft,reader=0;
+  function detect(row){
+    if(row && ['archived_at','revision','measured_at'].some(k=>Object.hasOwn(row,k)))supported=true;
+  }
+  function reset(){
+    supported=false;draft=null;reader++;
+    D.archivedAccounts=[];
+    for(const id of ['editHistAccountFields','histAccountFields'])el(id).oninput=null;
+    for(const id of ['automationLog','coverage','archivedAccounts','portableStatus'])el(id)?.replaceChildren();
+    el('archivedAccounts').hidden=true;
+    el('portableImport').value='';
+  }
+  function decode(h,local){
+    const values=normalizeHistoryAccountValues(h.account_values);
+    return {accountValues:values,phase:h.phase,revision:h.revision,complete:h.complete===true,
+      snapshot:h.snapshot,captured:h.captured_at,recorded:h.recorded_at,
+      original:typeof h.account_values==='string'?values:h.account_values,
+      unreadable:h.account_values!=null&&(!values||typeof h.account_values==='string'),
+      clue:normalizeHistoryAccountValues(local)};
+  }
+  const accounts=()=>[...D.accounts,...D.archivedAccounts||[]];
+  const known=(h,id)=>Object.hasOwn(h?.accountValues||{},id);
+  function name(h,id){
+    const historic=h?.snapshot?.accounts?.[id]?.name;
+    const a=accounts().find(x=>String(x.id)===id);
+    return historic || (a?a.name+(known(h,id)?' (nom actuel)':''):'Ancien compte · '+id);
+  }
+  function series(){
+    const map=new Map(accounts().map(a=>[String(a.id),{...a,name:a.name+(a.archived_at?' · archivé':'')}]));
+    for(const h of D.history)for(const id of Object.keys(h.accountValues||{})){
+      const meta=h.snapshot?.accounts?.[id];
+      if(!map.has(id)||map.get(id).historic && meta)map.set(id,{id,name:name(h,id),type:meta?.type||'other',historic:true});
+    }
+    const rows=[...map.values()],counts=new Map();
+    for(const a of rows)counts.set(a.name,(counts.get(a.name)||0)+1);
+    return rows.map(a=>counts.get(a.name)>1?{...a,name:a.name+' · '+a.id}:a);
+  }
+  const month=h=>Number(h.month_date.slice(0,4))*12+Number(h.month_date.slice(5,7));
+  const gap=(a,b)=>a&&b&&month(b)-month(a)>1;
+  const timeline=rows=>rows.flatMap((r,i)=>gap(rows[i-1],r)?[null,r]:[r]);
+  function summary(rows){
+    const partial=rows.filter(h=>!h.complete).length;
+    el('coverage').textContent=[partial?partial+(partial===1?' relevé':' relevés')+' au détail incomplet ou non certifié. Seuls les soldes connus sont représentés.':'',
+      rows.some((h,i)=>gap(rows[i-1],h))?'Des mois sont absents.':'',
+      rows.some(h=>h.clue&&!h.complete)?'Des pistes locales sont disponibles dans le détail.':''].filter(Boolean).join(' ');
+  }
+
+  // Les additions du formulaire sont décimales. Le serveur compare le total exact et la révision.
+  const decimal=/^-?\d{1,14}(?:\.\d{1,8})?$/;
+  function units(s){
+    const [whole,fraction='']=s.replace('-','').split('.');
+    return BigInt(whole+fraction.padEnd(8,'0'))*(s.startsWith('-')?-1n:1n);
+  }
+  const format=n=>(n<0n?'-':'')+String((n<0n?-n:n)/100000000n)+
+    ('.'+String((n<0n?-n:n)%100000000n).padStart(8,'0')).replace(/0+$/,'').replace(/\.$/,'');
+  const read=input=>input.value.trim().replace(',','.');
+  function editor(h){
+    const box=el(h?'editHistAccountFields':'histAccountFields');
+    const total=el(h?'editHistTotalPreview':'histTotalPreview');
+    const ids=[...new Set([...Object.keys(h?.accountValues||{}),...accounts().map(a=>String(a.id))])];
+    const state=draft={h,box,ids,session:sessionGeneration};
+    if(h)el('editHistMois').value=h.m;
+    const fields=ids.map((id,i)=>{
+      const v=h?.accountValues?.[id],meta=h?.snapshot?.accounts?.[id];
+      const hint=known(h,id)?(v==null?'Inconnu':meta?.type||'Type historique inconnu'):
+        h?.complete?'Absent du relevé':'Présence non établie';
+      return `<label class="balance-entry"><span>${escHtml(name(h,id))}<small>${escHtml(hint)} · ${escHtml(id)}</small></span>
+       <input id="${h?'editHist':'hist'}Account${i}" class="form-input" inputmode="decimal" placeholder="—" value="${v==null?'':escHtml(h.original?.[id]??v)}"></label>`;
+    });
+    const clues=Object.entries(h?.clue||{}).filter(([id,v])=>v!=null&&v!==h.accountValues?.[id]);
+    const currency=h?.snapshot?.currency;
+    box.innerHTML=`<p>${h?label(h)+' · '+escHtml(currency||'Devise non documentée'):'Saisie manuelle'}</p>
+      ${h&&!h.complete?'<p class="expense-data-warning">Répartition incomplète. Total enregistré conservé, même si des soldes sont inconnus.</p>':''}
+      ${h?.captured?'<small>Photographie du '+stamp(h.captured)+'</small>':''}
+      ${h?.phase==='manual'?'<small>Dernière correction le '+stamp(h.recorded)+'</small>':''}
+      ${h?.unreadable?'<p>Format historique à vérifier. Modification bloquée.</p>':''}
+      ${!supported?'<p>Versionnement serveur non confirmé. Consultation uniquement.</p>':''}
+      ${clues.length?'<details><summary>Copie locale à vérifier</summary>'+clues.map(([k,v])=>escHtml(k)+' · '+v).join('<br>')+'</details>':''}
+      <label class="balance-entry">Total du relevé<input class="form-input" data-total inputmode="decimal" value="${h?.total??''}" placeholder="Obligatoire"></label>
+      ${fields.filter((_,i)=>known(h,ids[i])).join('')}
+      ${ids.some(id=>!known(h,id))?' <details '+(h?'':'open')+'><summary>Renseigner des comptes attestés</summary><p>Uniquement si vous confirmez leur présence ce mois-là. Les noms et types actuels seront associés aux nouvelles lignes.</p>'+fields.filter((_,i)=>!known(h,ids[i])).join('')+'</details>':''}
+      <label><input type="checkbox" data-cert ${h?.complete?'checked':''}> Je confirme que cette répartition est exhaustive.</label>
+      <small>Un solde saisi ne remplace jamais automatiquement le total. La correction restera protégée des mises à jour automatiques.</small>
+      <div data-versions></div>`;
+    state.inputs=ids.map((_,i)=>el((h?'editHist':'hist')+'Account'+i));
+    state.amount=box.querySelector('[data-total]');
+    state.cert=box.querySelector('[data-cert]');
+    box.closest('.modal').querySelector('.btn-gold').disabled=!supported||!!h?.unreadable;
+    box.oninput=()=>{
+      const values=state.inputs.map(read).filter(Boolean);
+      total.textContent=values.length&&values.every(v=>decimal.test(v))?format(values.reduce((n,v)=>n+units(v),0n)):'—';
+    };
+    box.oninput();
+    if(h&&supported&&h.revision>0)versions(state);
+  }
+  async function versions(state){
+    const {box,h}=state,slot=box.querySelector('[data-versions]');
+    slot.textContent='Recherche des versions…';
+    const {data,error}=await supabaseClient.from('history_versions').select('revision,previous,saved_at,action,restored_from')
+      .eq('user_id',currentUserId).eq('entry',String(h.id)).order('revision',{ascending:false});
+    if(draft!==state)return;
+    slot.replaceChildren();
+    if(error){slot.textContent='Versions indisponibles. Rouvrez ce relevé.';return}
+    if(!data.length)return;
+    const details=document.createElement('details');
+    details.innerHTML='<summary>Versions précédentes</summary>';
+    for(const v of data){
+      const button=document.createElement('button');
+      button.className='btn btn-ghost';
+      button.textContent='Comparer v'+v.revision+' · '+stamp(v.saved_at)+(v.action==='restore'?' · avant restauration':'');
+      button.onclick=()=>saveOnce('saveEditHistorique',()=>save(false,v));
+      details.append(button);
+    }
+    slot.append(details);
+  }
+  async function save(add,version){
+    const state=draft;
+    if(!state||!supported||state.session!==sessionGeneration||!requireLogin())return;
+    const {h,ids,inputs,amount,cert}=state;
+    if(!!h===add||h?.unreadable||h&&(!D.history.includes(h)||h.revision==null))return showToast('Rouvrez ce relevé.','error');
+    const when=h?.month_date||moisLabelToDate(el('histMois').value.trim());
+    if(!when)return showToast('Mois invalide.','error');
+    if(!h&&D.history.some(x=>x.month_date.slice(0,7)===when.slice(0,7)))return showToast('Relevé existant. Utilisez Modifier un mois.','error');
+    const previous=version?.previous;
+    const next=previous?String(previous.total):read(amount);
+    const complete=previous?previous.complete:cert.checked;
+    if(!decimal.test(next))return showToast('Indiquez un total exact.','error');
+    const changes=Object.create(null),diff=[];
+    const before=h?.original||{},after=previous?.account_values||{};
+    const value=(src,key)=>Object.hasOwn(src,key)?src[key]??'inconnu':'absent du relevé';
+    if(previous){
+      for(const id of new Set([...Object.keys(before),...Object.keys(after)])){
+        const wasMeta=h.snapshot?.accounts?.[id],nowMeta=previous.snapshot?.accounts?.[id];
+        if(wasMeta?.name!==nowMeta?.name||wasMeta?.type!==nowMeta?.type){
+          diff.push(id+' · '+(wasMeta?.name||'—')+' ('+(wasMeta?.type||'—')+') → '+(nowMeta?.name||'—')+' ('+(nowMeta?.type||'—')+')');
+        }
+        const was=value(before,id),now=value(after,id);
+        if(was!==now)diff.push(name(h,id)+' · '+was+' → '+now);
+      }
+    }else{
+      for(const [i,id] of ids.entries()){
+        const v=read(inputs[i]);
+        if(!v&&h?.accountValues?.[id]==null)continue;
+        if(!decimal.test(v))return showToast('Vérifiez les soldes. Aucun solde connu ne peut être effacé.','error');
+        if(inputs[i].defaultValue===v)continue;
+        changes[id]=v;
+        diff.push(name(h,id)+' · '+value(before,id)+' → '+v);
+      }
+    }
+    if(complete!==!!h?.complete)diff.push(complete?'Répartition exhaustive':'Répartition partielle');
+    if(h&&!diff.length&&String(h.total)===next&&!version)return showToast('Aucune modification.');
+    if(h&&!h.complete)diff.unshift('Répartition initiale incomplète. Les valeurs non renseignées restent inconnues.');
+    const prompt=(version?'Restaurer la version '+version.revision:'Enregistrer le relevé')+' · '+when.slice(0,7)+
+      '\nTotal · '+(h?.total??'—')+' → '+next+'\n'+diff.join('\n')+
+      '\nSeul ce mois sera modifié. Confirmer ?';
+    if(!confirm(prompt))return;
+    const {error,data}=await supabaseClient.rpc('revise_month',{entry:h?String(h.id):null,expected:h?.revision??-1,
+      period_start:when.slice(0,7)+'-01',amount:h&&next===String(h.total)?null:next,changes,certified:complete,restore:version?.revision??null});
+    if(state.session!==sessionGeneration)return;
+    if(error||typeof data!=='boolean'){
+      showToast(error?.code==='40001'?'Conflit de version. Actualisez le relevé.':'Enregistrement non confirmé. Vérifiez le mois, la répartition et la connexion.','error');
+      if(error?.code==='40001')await dataLoad.load(['history']);
+      return;
+    }
+    if(data)await dataLoad.load(['history']);
+    if(state.session!==sessionGeneration)return;
+    if(draft===state)closeModal(add?'addHistorique':'editHistorique');
+    if(data&&!dataLoad.ready('history'))return showToast('Enregistrement confirmé. Relisez l’historique.','error');
+    showToast(data?'Relevé enregistré':'Aucune modification.');
+  }
+  async function archive(a,on){
+    if(!a||!requireLogin()||movementGuard.blocked())return;
+    if(!supported)return showToast('Archivage non configuré. Compte conservé.','error');
+    if(a.balance!==0)return showToast('Solde non nul. Le compte reste actif. Aucun transfert automatique.','error');
+    if(D.objectives.some(o=>String(o.accountId)===String(a.id)))return showToast('Détachez d’abord les objectifs liés.','error');
+    if(!confirm((on?'Archiver':'Réactiver')+' « '+a.name+' » ? Les relevés et transactions seront conservés.'))return;
+    const current=sessionGeneration;
+    const {data,error}=await supabaseClient.rpc('archive_account',{entry:String(a.id),archive:on});
+    if(current!==sessionGeneration)return;
+    if(error||data!==true)return showToast('Opération non confirmée. Relisez le compte.','error');
+    await dataLoad.load(['accounts','history','objectives']);
+  }
+  function archives(){
+    const host=el('archivedAccounts'),rows=D.archivedAccounts||[],counts=new Map();
+    if(rows.length)for(const t of D.transactions){
+      const id=String(t.account_id);
+      counts.set(id,(counts.get(id)||0)+1);
+    }
+    host.hidden=!rows.length;
+    host.innerHTML='<h3>Comptes archivés</h3>'+rows.map((a,i)=>`<div><span>${escHtml(a.name)} · ${escHtml(accTypeLabel(a.type))} · ${fmt(a.balance)}
+      <small>Archivé le ${stamp(a.archived_at)} · ${dataLoad.ready('transactions')?(counts.get(String(a.id))||0)+' mouvement(s)':'Mouvements indisponibles'}</small></span>
+      <button class="btn btn-ghost" data-index="${i}">Réactiver</button></div>`).join('');
+    for(const b of host.querySelectorAll('button'))b.onclick=()=>saveOnce('deleteAccount',()=>archive(rows[b.dataset.index],false));
+  }
+  function stamp(value){
+    return value&&Number.isFinite(Date.parse(value))?new Date(value).toLocaleString('fr-FR',{timeZone:'Europe/Paris',dateStyle:'short',timeStyle:'short'}):'—';
+  }
+  async function events(){
+    const host=el('automationLog'),id=++reader;
+    if(!currentUserId)return;
+    host.textContent='En cours de vérification…';
+    const {data,error}=await supabaseClient.from('automation_events').select('task,period,outcome,attempted,succeeded')
+      .eq('user_id',currentUserId).order('attempted',{ascending:false}).limit(120);
+    if(id!==reader)return;
+    if(error||!Array.isArray(data)){
+      host.textContent=['PGRST205','42P01'].includes(error?.code)?'Service non configuré.':'État inconnu. Vérification indisponible.';
+      return;
+    }
+    const tasks={cycle:'Contrôle quotidien',close:'Clôture patrimoniale',health:'Santé financière',capture:'Relevé provisoire',check:'Intégrité des soldes'};
+    const result={ok:'Réussi',failed:'Échec · nouvelle tentative nécessaire',partial:'À vérifier',protected:'Relevé préservé',missing:'Données manquantes'};
+    host.innerHTML=`<p>${data.length?'Dernières opérations enregistrées':'En attente de la première exécution'} · Planification non vérifiée</p>
+      <div class="automation-grid">${Object.entries(tasks).map(([key,title])=>{
+        const list=data.filter(r=>r.task===key),last=list[0];
+        const success=list.map(r=>r.succeeded).filter(Boolean).sort().at(-1);
+        return `<article><h3>${title}</h3><b>${last?result[last.outcome]||'État inconnu':'En attente'}</b>
+         <small>Dernier essai · ${stamp(last?.attempted)}</small><small>Dernière réussite · ${stamp(success)}</small></article>`;
+      }).join('')}</div>
+      <p>Prochaine exécution inconnue. La période change le 1er à minuit, heure de Paris.</p>
+      <details open><summary>Journal mensuel · dernier essai par opération</summary>${data.map(r=>`<div><span>${tasks[r.task]||'Opération'} · ${escHtml(r.period.slice(0,7))}
+       <small>${stamp(r.attempted)}</small></span><b>${result[r.outcome]||'État inconnu'}</b></div>`).join('')}</details>`;
+  }
+  return {detect,enabled:()=>supported,reset,decode,name,series,gap,timeline,summary,label,editor,save,archive,archives,events};
+})();

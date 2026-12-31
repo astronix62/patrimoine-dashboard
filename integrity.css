@@ -1,0 +1,44 @@
+.settings-tabs {flex-wrap:wrap}
+#evoSeriesToggles {max-height:12rem;overflow:auto;align-content:start}
+#evoSeriesToggles .evo-toggle {max-width:100%;overflow-wrap:anywhere;white-space:normal}
+#coverage:not(:empty) {margin:8px 0;color:var(--text2);line-height:1.55}
+#archivedAccounts {margin-top:var(--space);overflow-wrap:anywhere}
+#archivedAccounts[hidden] {display:none!important}
+#archivedAccounts>div,#automationLog details>div,.balance-entry {
+  display:flex;gap:12px;align-items:center;justify-content:space-between;
+  padding:12px 0;border-bottom:1px solid var(--border);font-size:14px
+}
+#archivedAccounts small,#automationLog small,.balance-entry small,.diagnostic-history output small {
+  display:block;color:var(--text2);font-weight:400;font-size:12px;margin-top:5px;line-height:1.55
+}
+#automationLog,#portableStatus {min-width:0;line-height:1.6;font-size:14px;overflow-wrap:anywhere}
+#portableStatus {white-space:pre-line}
+#automationLog details {max-height:42dvh;overflow:auto}
+.automation-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;margin:16px 0}
+.automation-grid article {padding:16px;background:var(--panel-inset);border:1px solid var(--border);border-radius:14px}
+.automation-grid h3 {font-size:15px;margin-bottom:8px}
+#automationLog b,#automationLog summary,.history-account-fields summary {color:var(--gold-light)}
+#automationLog summary,.history-account-fields summary {padding:10px 0;cursor:pointer}
+#histAccountFields,#editHistAccountFields {display:block;max-height:none;overflow:visible;line-height:1.55;overflow-wrap:anywhere;font-size:14px}
+.balance-entry .form-input {width:44%;min-width:0;text-align:right;font-variant-numeric:tabular-nums}
+.history-account-fields small {color:var(--text2);display:block;margin:6px 0}
+.history-account-fields input[type=checkbox] {width:18px;height:18px;vertical-align:middle;accent-color:var(--gold)}
+.history-account-fields .btn {margin-block:4px;white-space:normal}
+#diagnostic .history-plot {margin:10px 8px 8px 36px;height:clamp(100px,13dvh,132px);flex:none}
+.history-plot small {position:absolute;white-space:nowrap;right:calc(100% + 10px);transform:translateY(50%);color:var(--text2);font-size:11px}
+.history-plot input {touch-action:pan-y}
+#diagnostic .history-dates {display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 0 24px}
+@media (max-width:600px){
+  #diagnostic .history-dates {margin-left:0}
+  #archivedAccounts>div {flex-wrap:wrap}
+  #diagnostic .history-plot {margin-bottom:14px}
+}
+
+#automationLog {padding:clamp(16px,2cqw,26px)}
+#prefs-automation .settings-intro button {margin-top:16px}
+#automationLog .automation-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+#automationLog article:first-child {grid-column:1/-1}
+#automationLog details>div {gap:12px}
+#automationLog details>div b {max-width:48%}
+
+html.iphone-v2 #archivedAccounts {scroll-margin-bottom:110px}

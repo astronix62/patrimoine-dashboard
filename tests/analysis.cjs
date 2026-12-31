@@ -12,10 +12,17 @@ data.transactions.forEach((t,i)=>{
 data.net_worth_history=[16800,18100,18800,19500,18650,19050,20800,21100,21700,21250,22750,22750,24000,23400,25800,26900]
 .map((total,i)=>{
   const month=new Date(Date.UTC(2025,i+(i>12?2:0),1)).toISOString().slice(0,7);
-  return {id:i+1,month_date:month+'-01',month_label:month,total,livret:7000,banque:total-12800,especes:0,
+  return {revision:0,id:i+1,month_date:month+'-01',month_label:month,total,livret:7000,banque:total-12800,especes:0,
     account_values:{1:total-12800,2:7000,3:i===0?null:0,4:5800,5:0}};
 });
 const write=(table,method,_body,filters)=>{
+  if(table==='revise_month'){
+    const h=data.net_worth_history.find(x=>String(x.id)===_body.entry);
+    assert.equal(h.revision,_body.expected);h.revision++;
+    h.total=Number(_body.amount);
+    Object.assign(h.account_values,_body.changes);
+    return {data:true,status:200};
+  }
   if(['accounts','net_worth_history'].includes(table)&&method==='PATCH'){
     assert(filters.has('user_id') && filters.has('id') && filters.has(table==='accounts'?'balance':'total'));
     return {data:{id:Number(filters.get('id').slice(3))},status:200};
@@ -107,11 +114,12 @@ const engine=process.env.TEST_ENGINE==='webkit'?webkit:chromium;
     await p.waitForSelector('#modal-editHistorique.show');
     assert.equal(await p.inputValue('#editHistIdx'),'2');
     await p.fill('#editHistAccount3','5900');
+    await p.fill('#editHistAccountFields [data-total]','18900');
+    p.once('dialog',d=>d.accept());
     await p.click('#modal-editHistorique .btn-gold');
     await p.waitForSelector('#modal-editHistorique',{state:'hidden'});
     assert.deepEqual(await p.evaluate(()=>[D.history[2].total,D.history[2].accountValues[4]]),[18900,5900]);
-    p.once('dialog',d=>d.dismiss());
-    await p.click('[data-edit="-history"]');
+    assert.equal(await p.locator('[data-edit="-history"]').count(),0);
     assert.equal(requests.filter(r=>r.method==='DELETE').length,0);
     const download=p.waitForEvent('download');
     await p.click('#historyLedger .btn-ghost');
@@ -121,11 +129,12 @@ const engine=process.env.TEST_ENGINE==='webkit'?webkit:chromium;
     await p.fill('#historyQuery','');
     await p.evaluate(()=>{D.history[0].accountValues[91]=800;editHistoriqueRow(0)});
     await p.waitForSelector('#editHistAccountFields .expense-data-warning');
+    await p.fill('#editHistAccountFields [data-total]','17000');
     let warned=false;
-    p.once('dialog',d=>{warned=d.message().includes('incomplète');return d.dismiss()});
+    p.once('dialog',d=>{warned=d.message().includes('17000');return d.dismiss()});
     await p.click('#modal-editHistorique .btn-gold');
     assert(warned);
-    assert.equal(requests.filter(r=>r.table==='net_worth_history' && r.method==='PATCH').length,1);
+    assert.equal(requests.filter(r=>r.table==='revise_month' && r.method==='POST').length,1);
     await p.keyboard.press('Escape');
     await p.waitForSelector('#modal-editHistorique',{state:'hidden'});
     await p.evaluate(()=>{D.settings.revenu=null;renderAnalyse()});

@@ -15,7 +15,7 @@ if(process.argv.includes('--update') && versioned!==html){
   html=versioned;
 }
 assert(html===versioned,'Ressources périmées. Exécuter node tests/assets.cjs --update');
-const scripts = ['workspace.js','temple.js','capital.js','analysis.js','diagnostic.js','settings.js','plots.js','loading.js','movements.js','recovery.js','appearance.js','desktop-auth.js'].map(file => {
+const scripts = ['integrity.js','portable.js','workspace.js','temple.js','capital.js','analysis.js','diagnostic.js','settings.js','plots.js','loading.js','movements.js','recovery.js','appearance.js','desktop-auth.js'].map(file => {
   assert(html.includes('src="' + file + '?v='),file);
   const source = read(file);
   new vm.Script(source, {filename:file});

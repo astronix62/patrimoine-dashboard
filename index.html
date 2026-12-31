@@ -5246,7 +5246,7 @@
     /* Page Comptes : les anciens blocs sont remplacés par les listes ci-dessous */
     html.iphone-v2.is-iphone #page-comptes > .page-header,
     html.iphone-v2.is-iphone #page-comptes > .grid-2eq,
-    html.iphone-v2.is-iphone #page-comptes > .panel:not(.ip-panel) { display: none }
+    html.iphone-v2.is-iphone #page-comptes > .panel:not(.ip-panel,#archivedAccounts) { display: none }
     html.iphone-v2.is-iphone .ip-panel { padding: 0 !important; overflow: hidden; margin-bottom: 12px }
     html.iphone-v2.is-iphone .ip-sec {
       display: flex; justify-content: space-between; align-items: baseline;
@@ -5460,9 +5460,10 @@
   </style>
   <link rel="stylesheet" href="workspace.css?v=34360b97be2eef78">
   <link rel="stylesheet" href="settings.css?v=fd80a25dc7bc7dcf">
-  <link rel="stylesheet" href="capital.css?v=498d3cf3e97e96ab">
+  <link rel="stylesheet" href="capital.css?v=2a2fd7fb1dbd33de">
   <link rel="stylesheet" href="analysis.css?v=1311fe297cfadbaa">
   <link rel="stylesheet" href="appearance.css?v=df1b0df9287c6c0c">
+  <link rel="stylesheet" href="integrity.css?v=ed794272a971e5cb">
 </head>
 
 <body>
@@ -5864,13 +5865,13 @@
             <!-- Toggles de visibilité des courbes : Total + un bouton par
                  compte disponible (générés dynamiquement, une courbe
                  unique par compte — jamais fusionnée par type). -->
-            <div class="evo-series-toggles" id="evoSeriesToggles"></div>
+            <div class="evo-series-toggles" id="evoSeriesToggles"></div><p id="coverage" class="s-desc"></p>
             <div class="chart-wrap h240"><canvas id="evoDetailChart"></canvas></div>
           </div>
           <div class="grid-2eq">
             <div class="panel">
               <div class="panel-title" style="margin-bottom:10px;font-size:11px;color:var(--text3);letter-spacing:1px">
-                CROISSANCE MENSUELLE</div>
+                VARIATION ENTRE RELEVÉS</div>
               <div class="chart-wrap h180"><canvas id="growthChart"></canvas></div>
             </div>
             <div class="panel">
@@ -5915,7 +5916,7 @@
           <div class="grid-2eq" style="margin-bottom:10px">
             <div class="panel">
               <div class="panel-title" style="margin-bottom:10px;font-size:11px;color:var(--text3);letter-spacing:1px">
-                VARIATION MENSUELLE</div>
+                VARIATION ENTRE RELEVÉS</div>
               <div class="analysis-desk plot-heading"><h2>Variation du patrimoine</h2><span id="variationRange"></span></div>
               <div class="chart-wrap h200"><canvas id="distChart" role="img" aria-label="Variation entre relevés, détail dans l’historique"></canvas></div>
               <div class="analysis-desk plot-foot" id="variationNote"></div>
@@ -6331,6 +6332,7 @@
               <div class="ledger-tools ledger-foot" id="txPages" aria-live="polite"></div>
             </section>
           </div>
+          <section class="panel" id="archivedAccounts" hidden></section>
         </div>
 
         <!-- ===== PARAMETRES ===== -->
@@ -6342,6 +6344,7 @@
               <button type="button" role="tab" id="tab-finances" aria-controls="prefs-finances" aria-selected="false" tabindex="-1"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#wallet"></use></svg>Finances</button>
               <button type="button" role="tab" id="tab-notifications" aria-controls="prefs-notifications" aria-selected="false" tabindex="-1"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#bell"></use></svg>Notifications</button>
               <button type="button" role="tab" id="tab-apparence" aria-controls="prefs-apparence" aria-selected="false" tabindex="-1"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#palette"></use></svg>Apparence</button>
+              <button type="button" role="tab" id="tab-automation" aria-controls="prefs-automation" aria-selected="false" tabindex="-1"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#refresh-cw"></use></svg>Automatismes</button>
               <button type="button" role="tab" id="tab-donnees" aria-controls="prefs-donnees" aria-selected="false" tabindex="-1"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#folder-open"></use></svg>Données</button>
               <button type="button" role="tab" id="tab-compte" aria-controls="prefs-compte" aria-selected="false" tabindex="-1"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#shield-check"></use></svg>Compte</button>
             </div>
@@ -6350,6 +6353,7 @@
               <option value="finances">Finances</option>
               <option value="notifications">Notifications</option>
               <option value="apparence">Apparence</option>
+              <option value="automation">Automatismes</option>
               <option value="donnees">Données</option>
               <option value="compte">Compte</option>
             </select>
@@ -6553,6 +6557,13 @@
                 </div>
               </div>
             </section>
+            <section id="prefs-automation" class="settings-section" role="tabpanel" aria-labelledby="tab-automation" hidden>
+              <div class="settings-intro"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#refresh-cw"></use></svg>
+                <h2>Automatismes</h2><p>Suivi des opérations du serveur en heure de Paris. Les relevés clôturés restent protégés.</p>
+                <button class="btn btn-ghost" onclick="integrity.events()">Actualiser</button>
+              </div>
+              <div id="automationLog" aria-live="polite"></div>
+            </section>
             <section id="prefs-donnees" class="settings-section" role="tabpanel" aria-labelledby="tab-donnees" data-group="" hidden>
               <div class="settings-intro">
                 <svg class="ui-icon" aria-hidden="true"><use href="icons.svg#folder-open"></use></svg>
@@ -6564,9 +6575,16 @@
                   <div><h3 class="s-key">Exporter en CSV</h3><p class="s-desc">Téléchargez vos comptes, transactions, relevés et objectifs sur cet appareil.</p></div>
                   <button class="btn btn-ghost" onclick="exportCSV()"><svg class="ui-icon" aria-hidden="true"><use href="icons.svg#file-down"></use></svg>Exporter en CSV</button>
                 </div>
+                <div class="settings-row">
+                  <div><h3 class="s-key">Sauvegarde personnelle</h3><p class="s-desc">JSON non chiffré contenant vos données financières. Conservez-le en lieu sûr.</p></div>
+                  <button class="btn btn-ghost" id="portableExport">Exporter en JSON</button>
+                </div>
+                <div class="settings-row"><div><h3 class="s-key">Vérifier une sauvegarde</h3><p class="s-desc">Aperçu en lecture seule. Aucun envoi de fichier ni restauration.</p></div>
+                <input type="file" id="portableImport" aria-label="Vérifier une sauvegarde" accept=".json"></div>
+                <output id="portableStatus" aria-live="polite"></output>
                 <div class="settings-row sensitive">
-                  <div><h3 class="s-key">Réinitialiser les données</h3><p class="s-desc">Efface les données financières après confirmation. Votre compte et votre profil sont conservés.</p></div>
-                  <button class="btn btn-danger" onclick="openResetDataModal()">Réinitialiser les données</button>
+                  <div><h3 class="s-key">Réinitialiser les données</h3><p class="s-desc">Suspendu pendant la sécurisation des relevés. Aucun effacement partiel n’est autorisé.</p></div>
+                  <button class="btn btn-danger" onclick="openResetDataModal()">Pourquoi est-ce suspendu ?</button>
                 </div>
               </div>
             </section>
@@ -6870,7 +6888,7 @@
     <!-- Add Historique -->
     <div class="modal-overlay" id="modal-addHistorique">
       <div class="modal">
-        <div class="modal-title"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#calendar-days"></use></svg> Ajouter / Modifier données mensuelles</div>
+        <div class="modal-title"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#calendar-days"></use></svg> Ajouter un relevé</div>
         <div class="form-group">
           <label class="form-label">Mois (ex: Jan 26)</label>
           <input class="form-input" id="histMois" placeholder="Jan 26">
@@ -6881,11 +6899,11 @@
         </div>
         <div class="form-group">
           <label class="form-label">Soldes par compte (<span class="currency-unit">€</span>)</label>
-          <div class="s-desc" style="margin:2px 0 8px">Saisissez le solde de chaque compte pour ce mois. Les champs laissés vides comptent pour 0.</div>
+          <div class="s-desc" style="margin:2px 0 8px">Saisissez le solde de chaque compte pour ce mois. Un champ vide ne vaut jamais zéro.</div>
           <div class="history-account-fields" id="histAccountFields"></div>
         </div>
         <div class="history-total-summary">
-          <span>Patrimoine total calculé</span>
+          <span>Somme des soldes saisis</span>
           <strong id="histTotalPreview">0 <span class="currency-unit">€</span></strong>
         </div>
         <div class="modal-actions">
@@ -7006,14 +7024,14 @@
       <div class="modal">
         <div class="modal-title"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#pencil"></use></svg> Modifier les données du mois</div>
         <input type="hidden" id="editHistIdx">
-        <div class="form-group"><label class="form-label">Mois</label><input class="form-input" id="editHistMois"></div>
+        <div class="form-group"><label class="form-label">Mois</label><input class="form-input" id="editHistMois" readonly></div>
         <div class="form-group">
           <label class="form-label">Soldes par compte (<span class="currency-unit">€</span>)</label>
-          <div class="s-desc" style="margin:2px 0 8px">Le patrimoine total est recalculé automatiquement à partir des soldes saisis.</div>
+          <div class="s-desc" style="margin:2px 0 8px">Corrigez uniquement les soldes que vous pouvez justifier.</div>
           <div class="history-account-fields" id="editHistAccountFields"></div>
         </div>
         <div class="history-total-summary">
-          <span>Patrimoine total calculé</span>
+          <span>Somme des soldes saisis</span>
           <strong id="editHistTotalPreview">0 <span class="currency-unit">€</span></strong>
         </div>
         <div class="modal-actions">
@@ -7075,34 +7093,7 @@
         <div class="delete-account-icon"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#trash-2"></use></svg></div>
         <h2 class="delete-account-title">Réinitialiser mes données</h2>
 
-        <p class="delete-account-text">
-          Cette action supprimera <strong style="color:var(--red)">toutes vos données financières</strong> :
-          comptes, transactions, historique de patrimoine, objectifs et paramètres
-          (préréglages rétablis à 2 200 de revenu, 20 000 de cible et 1 800 de budget, à confirmer). <strong>Votre profil et vos préférences de
-          notification sont conservés.</strong>
-        </p>
-
-        <div class="delete-account-warning">
-          <div class="delete-account-warning-icon"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#siren"></use></svg></div>
-          <div>
-            <strong>Cette action est irréversible.</strong><br>
-            Pensez à <strong>exporter vos données en CSV</strong> au préalable si vous souhaitez en conserver une copie.
-          </div>
-        </div>
-
-        <label class="delete-account-confirm-label" for="resetDataConfirmInput">
-          Pour confirmer la réinitialisation, tapez <strong style="color:var(--red)">réinitialiser mes données</strong> ci-dessous :
-        </label>
-        <input
-          type="text"
-          class="delete-account-confirm-input"
-          id="resetDataConfirmInput"
-          placeholder="réinitialiser mes données"
-          autocomplete="off"
-          spellcheck="false"
-        >
-        <div class="delete-account-confirm-hint" id="resetDataConfirmHint">&nbsp;</div>
-
+        <p class="delete-account-text">Les relevés et leurs versions sont protégés. La réinitialisation est suspendue jusqu’à validation d’une procédure atomique. Aucune donnée ne sera supprimée.</p>
         <div class="delete-account-actions">
           <button class="btn btn-ghost" id="resetDataCancel">Annuler</button>
           <button class="btn btn-danger-strong" id="resetDataConfirm" disabled>Réinitialiser</button>
@@ -7288,15 +7279,17 @@
     <div class="toast-container" id="toastContainer"></div>
 
     <script src="plots.js?v=133aa22435b105a7"></script>
-    <script src="loading.js?v=3aea9a52ddbab759"></script>
-    <script src="movements.js?v=90a17b4fef693108"></script>
+    <script src="integrity.js?v=fcc2dffe1a6598b0"></script>
+    <script src="portable.js?v=2699ae661bd5e5bf"></script>
+    <script src="loading.js?v=d47caf68b14a9e60"></script>
+    <script src="movements.js?v=6e3da38bb42b3683"></script>
     <script src="workspace.js?v=2e3d5036397dd262"></script>
-    <script src="settings.js?v=7f6d2ed2b1b1d500"></script>
+    <script src="settings.js?v=f2dd07b308463e36"></script>
     <script src="appearance.js?v=64d03cbdd20c61b1"></script>
     <script src="temple.js?v=e0d832b6b6a0989e"></script>
-    <script src="capital.js?v=d9feb823917b8c11"></script>
-    <script src="analysis.js?v=4a54acba645b13f0"></script>
-    <script src="diagnostic.js?v=82b4ad315ffdc3aa"></script>
+    <script src="capital.js?v=fc18935f1db7c30a"></script>
+    <script src="analysis.js?v=689bef36872539f9"></script>
+    <script src="diagnostic.js?v=45a49cf0a3be39f7"></script>
     <script>
       // Ne jamais injecter de SVG provenant des comptes ou de l’import.
       function uiIcon(name) {
@@ -7746,9 +7739,8 @@
       // drapeau de détection, qui peut être faux sur un raté transitoire.
       let objectiveAccountColumnMissing = false;
       let objectiveSortOrderColumnMissing = false;
-      // `account_values` est également facultative : ancien schéma = détail
-      // par compte conservé localement, nouveau schéma = détail partagé via Supabase.
-      let historyAccountValuesColumn = false;
+      // Les anciennes copies locales sont consultables sans fusion automatique.
+
       let evolutionMonthlyReminderPending = false;
       let evolutionMonthlyReminderSessionStamp = null;
 
@@ -7806,15 +7798,13 @@
       function isUnsupportedObjectiveAccountIdColumn(error) {
         const message = String(error && error.message || '').toLowerCase();
         const code = String(error && error.code || '');
-        return code === '42703' || (message.includes('account_id') &&
-          /column|schema cache|could not find|does not exist|not found|permission denied/.test(message));
+        return ['42703','PGRST204'].includes(code) && message.includes('account_id');
       }
 
       function isMissingDbColumnError(error, column) {
         const message = String(error && error.message || '').toLowerCase();
         const code = String(error && error.code || '');
-        return code === '42703' || (message.includes(column) &&
-          /column|schema cache|could not find|does not exist|not found|permission denied/.test(message));
+        return ['42703','PGRST204'].includes(code) && message.includes(column);
       }
 
       // La colonne existe mais refuse la valeur (clé étrangère, type…),
@@ -7841,7 +7831,7 @@
         if (!objectiveAccountColumnMissing) {
           const attempt = { ...base, account_id: linkValue == null ? null : linkValue };
           const res = await supabaseClient.from('objectives').update(attempt).eq('id', objectiveId);
-          if (generation !== sessionGeneration || !res.error) return res;
+          if (generation !== sessionGeneration || !res.error || integrity.enabled()) return res;
           if (isMissingDbColumnError(res.error, 'account_id')) {
             objectiveAccountColumnMissing = true;
             objectiveAccountIdColumn = false;
@@ -7866,7 +7856,7 @@
           attempt.account_id = linkValue == null ? null : linkValue;
         }
         let res = await supabaseClient.from('objectives').insert(attempt).select().single();
-        if (res.error && Object.prototype.hasOwnProperty.call(attempt, 'account_id')) {
+        if (!integrity.enabled() && res.error && Object.prototype.hasOwnProperty.call(attempt, 'account_id')) {
           if (isMissingDbColumnError(res.error, 'account_id')) {
             objectiveAccountColumnMissing = true;
             objectiveAccountIdColumn = false;
@@ -8055,11 +8045,12 @@
           resetExpenseTool();
         }
         D.scoreHistory = [];
+        integrity.reset();
         D.scoreBreakdown = null;
         D.defaultSettings = true;
         D.defaultGoal = true;
-        scoreHistoryLastKey = null;
-        scoreHistoryTableMissing = false;
+
+
         document.getElementById('diagnostic').replaceChildren();
         document.getElementById('insightsList').replaceChildren();
         D.accountTypes = [...DEFAULT_ACCOUNT_TYPES];
@@ -8068,7 +8059,7 @@
         objectiveAccountIdColumn = false;
         objectiveAccountColumnMissing = false;
         objectiveSortOrderColumnMissing = false;
-        historyAccountValuesColumn = false;
+
         evolutionMonthlyReminderPending = false;
         evolutionMonthlyReminderSessionStamp = null;
         D.accounts = [];
@@ -8323,7 +8314,7 @@
           // Les soldes repartent à vide : aucune saisie d'un mois précédent n'est reprise.
           const hm = document.getElementById('histMois');
           if (hm) hm.value = moisLabelFromDate(new Date());
-          renderHistoriqueAccountFields('add', null);
+          integrity.editor(null);
         }
         if (id === 'addAccount' || id === 'editAccount') window._widgetReturn = null;
         if (id === 'addAccount') {
@@ -8887,8 +8878,8 @@
 
         // ── 🔵 INFORMATION (~7) ───────────────────────────────────────
         // 5. Compte courant bas : <50% médiane 6m
-        if (hist6.length >= 3) {
-          const medBanque = _insMedian(hist6.map(h => parseFloat(h.banque) || 0));
+        if (hist6.length >= 3 && hist6.every(h=>Number.isFinite(h.banque))) {
+          const medBanque = _insMedian(hist6.map(h => h.banque));
           if (medBanque > 0) {
             const banqueNow = getBanque();
             if (banqueNow < medBanque * 0.5) {
@@ -9835,14 +9826,15 @@
         }
 
         const h = dataLoad.ready('history') ? D.history : [];
-        mkSpark('spark-total', h.map(x => x.total), chartAccent);
+        const sparks=integrity.timeline(h);
+        mkSpark('spark-total', sparks.map(x => x?.total??null), chartAccent);
         // Si on a 1 seul compte, on supprime les sparklines des 3 KPI cachés
         if (!showAllTypes) {
           ['spark-banque', 'spark-livret', 'spark-especes'].forEach(id => dc(id));
         } else {
-          mkSpark('spark-banque', h.map(x => x.banque), typeColor('banque'));
-          mkSpark('spark-livret', h.map(x => x.livret), typeColor('livret'));
-          mkSpark('spark-especes', h.map(x => x.esp), typeColor('especes'));
+          mkSpark('spark-banque', sparks.map(x => x?.banque??null), typeColor('banque'));
+          mkSpark('spark-livret', sparks.map(x => x?.livret??null), typeColor('livret'));
+          mkSpark('spark-especes', sparks.map(x => x?.esp??null), typeColor('especes'));
         }
 
         if(known)renderDonut(total, livret, banque, esp);
@@ -10062,25 +10054,11 @@
         }
 
         // Historique mensuel du score (repli local si la table est absente).
-        if(dataLoad.ready('scores') && !dataLoad.busy() && movementGuard.confirmed()) persistScoreHistory(breakdown);
+
         return breakdown;
       }
 
-      // ── Historique du score santé (table optionnelle `score_history`) ──
-      // Snapshot mensuel du score + 5 critères. Repli localStorage si la
-      // table Supabase est absente (comme pour objectives.sort_order).
-      let scoreHistoryTableMissing = false;
-      let scoreHistoryLastKey = null;
-      let pendingScore = Promise.resolve();
-
-      // Période d'enregistrement : 2 snapshots par mois (1er et 15).
-      // Le 1er couvre les jours 1–15, le 15 les jours 16–fin de mois.
-      function currentPeriodKey() {
-        const d = new Date();
-        const half = d.getDate() <= 15 ? '01' : '15';
-        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + half;
-      }
-
+      // Les observations historiques sont désormais enregistrées par le serveur.
       function scoreHistoryStorageKey() {
         return currentUserId ? 'patrimoine_score_history_' + currentUserId : null;
       }
@@ -10090,22 +10068,8 @@
         if (!key) return [];
         try {
           const parsed = JSON.parse(localStorage.getItem(key) || '[]');
-          return Array.isArray(parsed) ? parsed : [];
+          return Array.isArray(parsed) ? parsed.filter(x=>x&&Number.isFinite(x.score)&&x.score>=0&&x.score<=100).map(x=>({...x,local:true})) : [];
         } catch (e) { return []; }
-      }
-
-      function writeScoreHistoryLocal(list) {
-        const key = scoreHistoryStorageKey();
-        if (!key) return;
-        try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) {}
-      }
-
-      function isMissingScoreHistoryTable(error) {
-        const message = String(error && error.message || '').toLowerCase();
-        const code = String(error && error.code || '');
-        return code === '42P01' || code === '42703' || code === 'PGRST205' ||
-          (/score_history/.test(message) &&
-            /relation|does not exist|could not find|schema cache|not found|permission denied/.test(message));
       }
 
       function mergeScoreHistory(dbList, localList) {
@@ -10113,40 +10077,6 @@
         (localList || []).forEach(x => { if (x && x.month) map.set(x.month, x); });
         (dbList || []).forEach(x => { if (x && x.month) map.set(x.month, x); }); // la BDD l'emporte
         return Array.from(map.values()).sort((a, b) => a.month < b.month ? -1 : 1);
-      }
-
-      function persistScoreHistory(b) {
-        if (!b || b.score == null) return;
-        const period = currentPeriodKey();
-        const list = (D.scoreHistory || []).slice();
-        // Une seule ligne par période (1er ou 15) : la plus récente.
-        const filtered = list.filter(x => x && x.month && x.month !== period);
-        const row = {
-          month: period, score: b.score,
-          goal: Math.round(b.pctGoal), epargne: Math.round(b.pctEpargne),
-          coussin: Math.round(b.pctCoussin), regularite: Math.round(b.pctRegularite),
-          diversite: Math.round(b.pctDiversite)
-        };
-        filtered.push(row);
-        filtered.sort((a, b2) => a.month < b2.month ? -1 : 1);
-        D.scoreHistory = filtered;
-        writeScoreHistoryLocal(filtered);
-        if (scoreHistoryTableMissing || !currentUserId) return;
-        const generation = sessionGeneration;
-        const key = currentUserId + ':' + JSON.stringify(row);
-        if (scoreHistoryLastKey === key) return; // déjà persisté cette période (pas de requête redondante)
-        scoreHistoryLastKey = key;
-        // Deux sauvegardes rapprochées ne doivent pas inverser le dernier relevé.
-        pendingScore = pendingScore.then(async () => {
-          if (generation !== sessionGeneration || scoreHistoryTableMissing) return;
-          const { error } = await supabaseClient.from('score_history')
-            .upsert({ user_id: currentUserId, ...row }, { onConflict: 'user_id,month' });
-          if (error) throw error;
-        }).catch(error => {
-          if (generation !== sessionGeneration) return;
-          if (scoreHistoryLastKey === key) scoreHistoryLastKey = null;
-          if (isMissingScoreHistoryTable(error)) scoreHistoryTableMissing = true;
-        });
       }
 
       // ── Tableau de bord « Santé financière » (écran dédié, cliquable via scoreMini) ──
@@ -10258,11 +10188,12 @@
         if (sel === '1y') h = h.slice(-12);
         if (sel === '6m') h = h.slice(-6);
         const ctx = document.getElementById('evoChart');
-        const totals = h.map(x => x.total);
-        const yOpts = yAxisOpts(totals);
+        const line=integrity.timeline(h);
+        const totals = line.map(x => x?.total??null);
+        const yOpts = yAxisOpts(totals.filter(Number.isFinite));
         plot(ctx, {
           type: 'line',
-          data: { labels: h.map(x => x.m), datasets: [{ data: totals, borderColor: chartAccent, backgroundColor: 'rgba(200,168,75,0.08)', fill: true, tension: 0.4, borderWidth: 2, pointRadius: 2, pointHoverRadius: 5, pointBackgroundColor: '#C8A84B' }] },
+          data: { labels: line.map(x => x?.m||'…'), datasets: [{ data: totals, spanGaps:false, borderColor: chartAccent, backgroundColor: 'rgba(200,168,75,0.08)', fill: true, tension: 0.4, borderWidth: 2, pointRadius: 2, pointHoverRadius: 5, pointBackgroundColor: '#C8A84B' }] },
           options: {
             responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
             plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1C1C1C', borderColor: chartAccent, borderWidth: 1, callbacks: { label: c => ' ' + fmt(c.raw) } } },
@@ -10518,7 +10449,7 @@
               </div>
               <div class="action-btns">
                 <button class="action-btn" title="Modifier le compte (nom, type, banque)" aria-label="Modifier le compte" onclick="openAccountEditFromWidget(${idx},'${modalId}')"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#pencil"></use></svg></button>
-                <button class="action-btn del" title="Supprimer le compte" aria-label="Supprimer le compte" onclick="deleteAccountFromWidget(${idx},'${type}','${containerId}')"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#trash-2"></use></svg></button>
+                <button class="action-btn" title="Archiver le compte" aria-label="Archiver le compte" onclick="deleteAccountFromWidget(${idx},'${type}','${containerId}')"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#package"></use></svg></button>
               </div>
             </div>`;
           }).join('');
@@ -10638,6 +10569,7 @@
 
       // ======================== COMPTES ========================
       function renderComptes() {
+        integrity.archives();
         populateTxAccountSelect();
         const page=document.getElementById('page-comptes');
         if(currentUserId && !isMobileView() && window.capitalView && themeStyle.getPropertyValue('--capital-layout')){
@@ -10667,7 +10599,7 @@
       </div>
       <div class="action-btns">
         <button class="action-btn" aria-label="Modifier le compte" onclick="editAccount(${i})"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#pencil"></use></svg></button>
-        <button class="action-btn del" aria-label="Supprimer le compte" onclick="deleteAccount(${i})"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#trash-2"></use></svg></button>
+        <button class="action-btn" aria-label="Archiver le compte" onclick="deleteAccount(${i})"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#package"></use></svg></button>
       </div>
     </div>`).join('');
         }
@@ -10710,10 +10642,10 @@
       <td>${escHtml(t.date)}</td><td>${escHtml(t.account)}</td><td>${escHtml(t.desc)}</td>
       <td><span class="badge bo">${escHtml(t.cat)}</span></td>
       <td class="tx-amount ${t.type === 'income' ? 'income' : 'expense'}" style="font-size:11px">${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}</td>
-      <td><div class="action-btns">
+      <td>${t.archived?'Compte archivé':`<div class="action-btns">
         <button class="action-btn" aria-label="Modifier la transaction" onclick="editTransaction(${i})" title="Modifier"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#pencil"></use></svg></button>
         <button class="action-btn del" aria-label="Supprimer la transaction" onclick="deleteTx(${i})" title="Supprimer"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#trash-2"></use></svg></button>
-      </div></td>
+      </div>`}</td>
     </tr>`).join('');
         }
       }
@@ -10729,6 +10661,7 @@
       // Un ancien mouvement sans identifiant exige un nom non ambigu.
       function transactionAccount(t) {
         if (t.account_id != null) return accountById(t.account_id);
+        if(t.archived)return null;
         const matches = D.accounts.filter(a => a.name === t.account);
         return matches.length === 1 ? matches[0] : null;
       }
@@ -10794,7 +10727,7 @@
         const gExp = txs.filter(t => t.type !== 'income').reduce((s, t) => s + num(t.amount), 0);
 
         // Intégrité des données
-        const orphans = txs.filter(t => !transactionAccount(t));
+        const orphans = txs.filter(t => !transactionAccount(t) && !t.archived);
         const noId = txs.filter(t => !t.id);
         const seen = new Map();
         const dups = [];
@@ -10896,6 +10829,8 @@
 
         if (error) { showToast('Erreur : ' + error.message, 'error'); return }
 
+        integrity.detect(data);
+        if(integrity.enabled())void dataLoad.load(['history']);
         D.accounts.push({ id: data.id, name: data.name, balance: parseFloat(data.balance), type: data.type, bank: data.bank, icon: data.icon });
         // Le patrimoine total change : resynchronise les objectifs rattachés.
         await syncLinkedObjectivesForAccount(D.accounts[D.accounts.length - 1], { silent: true });
@@ -10953,59 +10888,7 @@
       }
 
       function deleteAccount(...args){return saveOnce('deleteAccount',()=>writeDeleteAccount(...args))}
-      async function writeDeleteAccount(i) {
-        const generation=sessionGeneration;
-        if (!requireLogin()) return;
-        const acc = D.accounts[i];
-        if (!acc) return;
-        if (!confirm('Supprimer définitivement le compte « ' + acc.name + ' » (' + fmt(acc.balance) + ') ?\nSes transactions restent dans l\'historique.')) return;
-
-        const linkedObjectives = D.objectives.filter(o => o.accountId != null && String(o.accountId) === String(acc.id));
-        const detachedInDatabase = [];
-        if (!objectiveAccountColumnMissing) {
-          for (const obj of linkedObjectives) {
-            const { error: linkError } = await supabaseClient.from('objectives')
-              .update({ account_id: null }).eq('id', obj.id);
-            if(generation!==sessionGeneration)return;
-            if (linkError && isMissingDbColumnError(linkError, 'account_id')) {
-              objectiveAccountColumnMissing = true;
-              objectiveAccountIdColumn = false;
-              break;
-            }
-            if (linkError) {
-              for (const previous of detachedInDatabase) {
-                await supabaseClient.from('objectives')
-                  .update({ account_id: acc.id }).eq('id', previous.id);
-                if(generation!==sessionGeneration)return;
-              }
-              showToast('Impossible de détacher l’objectif du compte : ' + linkError.message, 'error');
-              return;
-            }
-            detachedInDatabase.push(obj);
-          }
-        }
-
-        const { error } = await supabaseClient.from('accounts').delete().eq('user_id',currentUserId).eq('id', acc.id).eq('balance',acc.balance).select('id').single();
-        if(generation!==sessionGeneration)return;
-        if (error) {
-          for (const obj of detachedInDatabase) {
-            await supabaseClient.from('objectives').update({ account_id: acc.id }).eq('id', obj.id);
-            if(generation!==sessionGeneration)return;
-          }
-          showToast('Erreur : ' + error.message, 'error');
-          return;
-        }
-
-        linkedObjectives.forEach(obj => {
-          obj.accountId = null;
-          storeObjectiveAccountLink(obj.id, null);
-        });
-        D.accounts.splice(i, 1);
-        // Le patrimoine total change : resynchronise les objectifs rattachés.
-        await syncLinkedObjectivesForAccount(null, { silent: true });
-        if(generation!==sessionGeneration)return;
-        renderComptes(); renderObjectifs(); renderOverview(); showToast('Compte supprimé');
-      }
+      function writeDeleteAccount(i){return integrity.archive(D.accounts[i],true)}
 
       function addTransaction() { return movementGuard.run(insertTransaction); }
       function saveEditTransaction() { return movementGuard.run(updateTransaction); }
@@ -11183,8 +11066,7 @@
         } catch (e) { /* stockage indisponible : préférence non conservée */ }
       }
 
-      function isEvoSeriesVisible(seriesKey) {
-        const prefs = readEvoSeriesPrefs();
+      function isEvoSeriesVisible(seriesKey,prefs=readEvoSeriesPrefs()) {
         return !Object.prototype.hasOwnProperty.call(prefs, seriesKey) || prefs[seriesKey] !== false;
       }
 
@@ -11201,7 +11083,7 @@
       }
       function evoSeriesList() {
         const order = { livret: 0, banque: 1, especes: 2, invest: 3 };
-        const accounts = [...(D.accounts || [])].sort((a, b) => {
+        const accounts = integrity.series().sort((a, b) => {
           const oa = order[a.type] != null ? order[a.type] : 4;
           const ob = order[b.type] != null ? order[b.type] : 4;
           return oa - ob || String(a.name).localeCompare(String(b.name), 'fr');
@@ -11232,16 +11114,15 @@
         return series;
       }
 
-      function renderEvolutionToggles() {
+      function renderEvolutionToggles(series=evoSeriesList(),prefs=readEvoSeriesPrefs()) {
         const wrap = document.getElementById('evoSeriesToggles');
         if (!wrap) return;
-        const series = evoSeriesList();
         if (series.length <= 1 && !(D.accounts || []).length) {
           wrap.innerHTML = '<div class="evo-toggle-empty">Ajoutez des comptes et saisissez leurs soldes mensuels pour suivre chaque compte ici.</div>';
           return;
         }
         wrap.innerHTML = series.map(s => {
-          const visible = isEvoSeriesVisible(s.key);
+          const visible = isEvoSeriesVisible(s.key,prefs);
           const tint = evoHexToRgba(s.color, 0.14);
           return `<label class="evo-toggle${visible ? ' on' : ''}" style="--evo-c:${s.color};--evo-tint:${tint}">
             <input type="checkbox" data-evo-series="${escHtml(s.key)}" ${visible ? 'checked' : ''}
@@ -11260,12 +11141,15 @@
         else if (period === '3m') h = h.slice(-3);
 
         // ── Puces de visibilité (Total + chaque compte) ────────────────
-        renderEvolutionToggles();
+        const series = evoSeriesList(),prefs=readEvoSeriesPrefs();
+        renderEvolutionToggles(series,prefs);
+        integrity.summary(h);
 
         // ── Valeur mensuelle d'une série : Total = total du mois, sinon
         //    le solde du compte pour ce mois (jamais agrégé par type). ──
-        const series = evoSeriesList();
         const perRow = h.map(row => historyAccountValuesForRow(row) || {});
+        // Une lacune calendaire coupe aussi le remplissage et la tangente de la courbe.
+        const axis=h.flatMap((row,i)=>integrity.gap(h[i-1],row)?[null,i]:[i]);
         const valueFor = (s, idx) => {
           if (!h[idx]) return null;
           if (s.isTotal) {
@@ -11280,8 +11164,8 @@
         // ── Construire les datasets visibles (une courbe par compte) ───
         const datasets = [];
         series.forEach(s => {
-          if (!isEvoSeriesVisible(s.key)) return;
-          const data = h.map((_, idx) => valueFor(s, idx));
+          if (!isEvoSeriesVisible(s.key,prefs)) return;
+          const data = axis.map(i=>i==null?null:valueFor(s,i));
           if (s.isTotal) {
             datasets.push({
               label: 'Total', data,
@@ -11290,7 +11174,7 @@
               fill: true, tension: 0.4, borderWidth: 2.5,
               pointRadius: 3, pointHoverRadius: 6,
               pointBackgroundColor: s.color,
-              spanGaps: true
+              spanGaps:false
             });
           } else {
             datasets.push({
@@ -11301,7 +11185,7 @@
               fill: false, tension: 0.4, borderWidth: 1.8,
               pointRadius: 2.5, pointHoverRadius: 5.5,
               pointBackgroundColor: s.color,
-              spanGaps: true
+              spanGaps:false
             });
           }
         });
@@ -11313,10 +11197,10 @@
         const ctx1 = document.getElementById('evoDetailChart');
         plot(ctx1, {
           type: 'line',
-          data: { labels: h.map(x => x.m), datasets },
+          data: { labels: axis.map(i=>i==null?'…':h[i].m), datasets },
           options: {
             responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
-            plugins: { legend: { labels: { color: chartSecondary, font: { size: 10 }, boxWidth: 12 } }, tooltip: { backgroundColor: '#1C1C1C', borderColor: chartAccent, borderWidth: 1, callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmt(c.raw) } } },
+            plugins: { legend: { display:series.length<=9, labels: { color: chartSecondary, font: { size: 10 }, boxWidth: 12 } }, tooltip: { backgroundColor: '#1C1C1C', borderColor: chartAccent, borderWidth: 1, callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmt(c.raw) } } },
             scales: { x: { ticks: monthAxisTicks(9), grid: { color: 'rgba(255,255,255,0.03)' } }, y: { beginAtZero: false, suggestedMin: yOpts.suggestedMin, suggestedMax: yOpts.suggestedMax, ticks: yOpts, grid: { color: 'rgba(255,255,255,0.03)' } } }
           }
         });
@@ -11331,9 +11215,11 @@
 
         // Empilement PAR COMPTE (une part par compte, jamais fusionnée par
         // type), colorée selon le type du compte.
-        const stackSeries = series.filter(s => !s.isTotal);
-        const stackTotals = h.map((_, idx) =>
-          stackSeries.reduce((sum, s) => sum + (valueFor(s, idx) || 0), 0));
+        const stackSeries = series.filter(s => !s.isTotal && isEvoSeriesVisible(s.key,prefs));
+        const stackTotals = h.flatMap((_, idx) =>{
+          const values=stackSeries.map(s=>valueFor(s,idx)).filter(Number.isFinite);
+          return values.length?[values.reduce((sum,v)=>sum+v,0)]:[];
+        });
         const yStack = yAxisOpts(stackTotals);
         plot(document.getElementById('stackChart'), {
           type: 'bar',
@@ -11345,7 +11231,7 @@
               stack: 's'
             }))
           },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: chartSecondary, font: { size: 9 }, boxWidth: 10 } } }, scales: { x: { stacked: true, ticks: monthAxisTicks(8), grid: { display: false } }, y: { stacked: true, beginAtZero: false, suggestedMin: yStack.suggestedMin, suggestedMax: yStack.suggestedMax, ticks: yStack, grid: { color: 'rgba(255,255,255,0.03)' } } } }
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display:stackSeries.length<=8, labels: { color: chartSecondary, font: { size: 9 }, boxWidth: 10 } } }, scales: { x: { stacked: true, ticks: monthAxisTicks(8), grid: { display: false } }, y: { stacked: true, beginAtZero: false, suggestedMin: yStack.suggestedMin, suggestedMax: yStack.suggestedMax, ticks: yStack, grid: { color: 'rgba(255,255,255,0.03)' } } } }
         });
 
         const total = getTotal();
@@ -11446,6 +11332,7 @@
       }
 
       function showEvolutionMonthlyReminderIfNeeded() {
+        if (integrity.enabled()) return;
         if (!evolutionMonthlyReminderPending || !currentUserId || !dataLoad.ready('history','accounts')) return;
         const month = localTodayStr().slice(0, 7);
         const sessionStamp = String(currentUserId) + ':' + month;
@@ -11522,198 +11409,25 @@
         } catch (e) { return {}; }
       }
 
-      function writeHistoryAccountValues(values) {
-        const key = historyAccountValuesStorageKey();
-        if (!key) return;
-        try { localStorage.setItem(key, JSON.stringify(values || {})); }
-        catch (e) { console.warn('Le détail mensuel par compte ne peut pas être conservé sur cet appareil.'); }
-      }
-
       function normalizeHistoryAccountValues(values) {
         if (typeof values === 'string') {
           try { values = JSON.parse(values); } catch (e) { return null; }
         }
         if (!values || typeof values !== 'object' || Array.isArray(values)) return null;
-        const normalized = {};
+        const normalized = Object.create(null);
         Object.keys(values).forEach(id => {
           if (values[id] == null || values[id] === '') normalized[String(id)] = null;
           else {
-            const amount = parseFloat(values[id]);
+            const raw=values[id];
+            const amount = typeof raw==='number' || (typeof raw==='string' && /^-?\d+(?:\.\d+)?$/.test(raw)) ? Number(raw) : NaN;
             normalized[String(id)] = Number.isFinite(amount) ? amount : null;
           }
         });
         return normalized;
       }
 
-      function storeHistoryAccountValues(monthDate, values) {
-        if (!monthDate) return;
-        const stored = readHistoryAccountValues();
-        stored[String(monthDate)] = normalizeHistoryAccountValues(values) || {};
-        writeHistoryAccountValues(stored);
-      }
-
-      function removeHistoryAccountValues(monthDate) {
-        if (!monthDate) return;
-        const stored = readHistoryAccountValues();
-        delete stored[String(monthDate)];
-        writeHistoryAccountValues(stored);
-      }
-
-      function historyAccountValuesForRow(row) {
-        const saved = normalizeHistoryAccountValues(row && row.accountValues);
-        if (saved) return saved;
-        const local = readHistoryAccountValues()[String(row && row.month_date)];
-        const localValues = normalizeHistoryAccountValues(local);
-        if (localValues) return localValues;
-
-        // Pour les anciens mois, on peut restaurer une catégorie uniquement
-        // quand un seul compte de ce type existe : aucune répartition n'est inventée.
-        const legacy = {};
-        const legacyTypes = [
-          { type: 'livret', field: 'livret' },
-          { type: 'banque', field: 'banque' },
-          { type: 'especes', field: 'esp' }
-        ];
-        legacyTypes.forEach(item => {
-          const accounts = D.accounts.filter(a => a.type === item.type);
-          const amount = parseFloat(row && row[item.field]);
-          if (accounts.length === 1 && Number.isFinite(amount)) legacy[String(accounts[0].id)] = amount;
-        });
-        return legacy;
-      }
-
-      function renderHistoriqueAccountFields(mode, values) {
-        const isEdit = mode === 'edit';
-        const container = document.getElementById(isEdit ? 'editHistAccountFields' : 'histAccountFields');
-        if (!container) return;
-        const savedValues = normalizeHistoryAccountValues(values) || {};
-        if (!D.accounts.length) {
-          container.innerHTML = '<div class="s-desc" style="grid-column:1/-1;padding:10px">Aucun compte disponible. Ajoutez d’abord un compte dans la page « Comptes ».</div>';
-          updateHistoriqueTotalPreview(mode);
-          return;
-        }
-        container.innerHTML = D.accounts.map((account, index) => {
-          const id = String(account.id);
-          const inputId = (isEdit ? 'editHistAccount' : 'histAccount') + index;
-          const value = Object.prototype.hasOwnProperty.call(savedValues, id) && savedValues[id] != null
-            ? String(savedValues[id])
-            : '';
-          return `<div class="history-account-field">
-            <label class="form-label" for="${inputId}">
-              <span>${accountIcon(account)} ${escHtml(account.name)}</span>
-              <span class="history-account-field-type">${escHtml(typeLabel(account.type))}</span>
-            </label>
-            <input type="number" step="0.01" inputmode="decimal" class="form-input"
-              id="${inputId}" data-history-account-id="${escHtml(id)}" aria-label="Solde de ${escHtml(account.name)}"
-              placeholder="0,00" value="${escHtml(value)}" oninput="updateHistoriqueTotalPreview('${mode}')">
-          </div>`;
-        }).join('');
-        updateHistoriqueTotalPreview(mode);
-      }
-
-      function collectHistoriqueAccountValues(mode) {
-        const isEdit = mode === 'edit';
-        const container = document.getElementById(isEdit ? 'editHistAccountFields' : 'histAccountFields');
-        const values = {};
-        let total = 0;
-        let count = 0;
-        if (!container) return { values, total, count };
-        container.querySelectorAll('[data-history-account-id]').forEach(input => {
-          const id = input.getAttribute('data-history-account-id');
-          const raw = String(input.value == null ? '' : input.value).trim();
-          values[id] = null;
-          if (!raw) return;
-          const amount = parseFloat(raw);
-          if (!Number.isFinite(amount)) return;
-          values[id] = amount;
-          total += amount;
-          count++;
-        });
-        total = Math.round((total + Number.EPSILON) * 100) / 100;
-        return { values, total, count };
-      }
-
-      function updateHistoriqueTotalPreview(mode) {
-        const isEdit = mode === 'edit';
-        const preview = document.getElementById(isEdit ? 'editHistTotalPreview' : 'histTotalPreview');
-        if (!preview) return;
-        preview.textContent = fmt(collectHistoriqueAccountValues(mode).total);
-      }
-
-      function aggregateHistoriqueValuesByType(values) {
-        const sums = { livret: 0, banque: 0, especes: 0 };
-        D.accounts.forEach(account => {
-          const amount = values[String(account.id)];
-          if (amount == null || !Number.isFinite(parseFloat(amount))) return;
-          const type = account.type;
-          if (Object.prototype.hasOwnProperty.call(sums, type)) sums[type] += parseFloat(amount);
-        });
-        Object.keys(sums).forEach(type => {
-          sums[type] = Math.round((sums[type] + Number.EPSILON) * 100) / 100;
-        });
-        return sums;
-      }
-
-      function isUnsupportedHistoryAccountValuesColumn(error) {
-        const message = String(error && error.message || '').toLowerCase();
-        const code = String(error && error.code || '');
-        return code === '42703' || (message.includes('account_values') &&
-          /column|schema cache|could not find|does not exist|not found|permission denied/.test(message));
-      }
-
-      function addHistorique(...args){return saveOnce('addHistorique',()=>writeAddHistorique(...args))}
-      async function writeAddHistorique() {
-        const generation=sessionGeneration;
-        if (!requireLogin()) return;
-        const m = document.getElementById('histMois').value.trim();
-        const amounts = collectHistoriqueAccountValues('add');
-        if (!m || amounts.count === 0) {
-          showToast('Mois et au moins un solde de compte requis', 'error');
-          return;
-        }
-        const monthDate = moisLabelToDate(m);
-        if (!monthDate) { showToast('Mois non reconnu. Exemples : « Jan 26 », « Févr. 2026 », « juillet 2025 ».', 'error'); return }
-        const already = D.history.find(x => x.month_date === monthDate);
-        if (already && !confirm('Le mois « ' + already.m + ' » existe déjà (total ' + fmt(already.total) + '). Le remplacer par ces valeurs ?')) return;
-
-        const categories = aggregateHistoriqueValuesByType(amounts.values);
-        const payload = {
-          user_id: currentUserId, month_label: m, month_date: monthDate, total: amounts.total,
-          livret: categories.livret, banque: categories.banque, especes: categories.especes
-        };
-        if (historyAccountValuesColumn) payload.account_values = amounts.values;
-
-        const saveMonth=()=>{
-          const table=supabaseClient.from('net_worth_history');
-          const q=already ? table.update(payload).eq('user_id',currentUserId).eq('id',already.id).eq('total',already.total) : table.insert(payload);
-          return q.select().single();
-        };
-        let saveResult = await saveMonth();
-        if(generation!==sessionGeneration)return;
-        if (saveResult.error && historyAccountValuesColumn && isUnsupportedHistoryAccountValuesColumn(saveResult.error)) {
-          historyAccountValuesColumn = false;
-          delete payload.account_values;
-          saveResult = await saveMonth();
-          if(generation!==sessionGeneration)return;
-        }
-        const { data, error } = saveResult;
-        if (error) { showToast('Erreur : ' + error.message, 'error'); return }
-
-        D.history = D.history.filter(x => x.month_date !== monthDate);
-        D.history.push({
-          id: data.id, m: data.month_label, total: parseFloat(data.total),
-          livret: parseFloat(data.livret), banque: parseFloat(data.banque),
-          esp: parseFloat(data.especes), month_date: data.month_date,
-          accountValues: amounts.values
-        });
-        storeHistoryAccountValues(data.month_date, amounts.values);
-        D.history.sort((a, b) => (a.month_date || '').localeCompare(b.month_date || ''));
-
-        closeModal('addHistorique');
-        renderAll();
-        showToast('Données ajoutées');
-        document.getElementById('histMois').value = '';
-      }
+      function historyAccountValuesForRow(row) { return row?.accountValues || null; }
+      function addHistorique(){return saveOnce('addHistorique',()=>integrity.save(true))}
 
       // ======================== ANALYSE ========================
       function renderAnalyse() {
@@ -11767,7 +11481,6 @@
         <td>${i && D.settings.revenu > 0 ? rate + '%' : '—'}</td>
         <td><div class="action-btns">
           <button class="action-btn" aria-label="Modifier le mois" onclick="editHistoriqueRow(${i})" title="Modifier"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#pencil"></use></svg></button>
-          <button class="action-btn del" aria-label="Supprimer le mois" onclick="deleteHistoriqueRow(${i})" title="Supprimer"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#trash-2"></use></svg></button>
         </div></td>
       </tr>`;
         }).join('');
@@ -13193,95 +12906,12 @@
       }
 
       function editHistoriqueRow(i) {
-        const x = D.history[i];
-        if (!x) return;
-        const ref = document.getElementById('editHistIdx');
-        ref.value = i;
-        ref.dataset.row = String(x.id);
-        document.getElementById('editHistMois').value = x.m;
-        renderHistoriqueAccountFields('edit', historyAccountValuesForRow(x));
-        const incomplete = Math.abs(collectHistoriqueAccountValues('edit').total-x.total) > .005 ||
-          Object.keys(x.accountValues||{}).some(id=>!accountById(id));
-        ref.dataset.incomplete=String(incomplete);
-        if(incomplete){
-          const note=document.createElement('p');
-          note.className='expense-data-warning';
-          note.textContent='Répartition incomplète. Le total enregistré est de '+fmt(x.total)+'. Certains soldes ne figurent pas dans les comptes actuels. Vérifiez le nouveau total avant toute sauvegarde.';
-          document.getElementById('editHistAccountFields').prepend(note);
-        }
+        if(!D.history[i])return;
+        document.getElementById('editHistIdx').value=i;
+        integrity.editor(D.history[i]);
         openModal('editHistorique');
       }
-
-      function saveEditHistorique(...args){return saveOnce('saveEditHistorique',()=>writeSaveEditHistorique(...args))}
-      async function writeSaveEditHistorique() {
-        const generation=sessionGeneration;
-        if (!requireLogin()) return;
-        const ref = document.getElementById('editHistIdx');
-        const row = D.history[parseInt(ref.value)];
-        if (!row || ref.dataset.row!==String(row.id)) return showToast('Historique modifié. Rouvrez ce relevé.', 'error');
-        const m = document.getElementById('editHistMois').value.trim();
-        const amounts = collectHistoriqueAccountValues('edit');
-        if (!m || amounts.count === 0) {
-          showToast('Mois et au moins un solde de compte requis', 'error');
-          return;
-        }
-        if(ref.dataset.incomplete==='true' &&
-          !confirm('Répartition incomplète. Les seuls soldes du formulaire remplaceront le relevé de '+fmt(row.total)+' par '+fmt(amounts.total)+'. Confirmer cette modification ?'))return;
-        const monthDate = m !== row.m ? moisLabelToDate(m) : row.month_date;
-        if (!monthDate) { showToast('Mois non reconnu. Exemples : « Jan 26 », « Févr. 2026 », « juillet 2025 ».', 'error'); return }
-
-        const categories = aggregateHistoriqueValuesByType(amounts.values);
-        const payload = {
-          month_label: m, month_date: monthDate, total: amounts.total,
-          livret: categories.livret, banque: categories.banque, especes: categories.especes
-        };
-        if (historyAccountValuesColumn) payload.account_values = amounts.values;
-
-        let updateResult = await supabaseClient.from('net_worth_history')
-          .update(payload).eq('user_id',currentUserId).eq('id', row.id).eq('total',row.total).select('id').single();
-        if(generation!==sessionGeneration)return;
-        if (updateResult.error && historyAccountValuesColumn && isUnsupportedHistoryAccountValuesColumn(updateResult.error)) {
-          historyAccountValuesColumn = false;
-          delete payload.account_values;
-          updateResult = await supabaseClient.from('net_worth_history')
-            .update(payload).eq('user_id',currentUserId).eq('id', row.id).eq('total',row.total).select('id').single();
-          if(generation!==sessionGeneration)return;
-        }
-        if (updateResult.error) { showToast('Erreur : ' + updateResult.error.message, 'error'); return }
-
-        const oldMonthDate = row.month_date;
-        row.m = m;
-        row.total = amounts.total;
-        row.livret = categories.livret;
-        row.banque = categories.banque;
-        row.esp = categories.especes;
-        row.month_date = monthDate;
-        row.accountValues = amounts.values;
-        if (oldMonthDate !== monthDate) removeHistoryAccountValues(oldMonthDate);
-        storeHistoryAccountValues(monthDate, amounts.values);
-        D.history.sort((a, b) => (a.month_date || '').localeCompare(b.month_date || ''));
-        closeModal('editHistorique');
-        renderAll();
-        showToast('Données modifiées');
-      }
-
-      function deleteHistoriqueRow(...args){return saveOnce('deleteHistoriqueRow',()=>writeDeleteHistoriqueRow(...args))}
-      async function writeDeleteHistoriqueRow(i) {
-        const generation=sessionGeneration;
-        if (!requireLogin()) return;
-        if (!confirm('Supprimer ce mois ?')) return;
-        const row = D.history[i];
-
-        const { error } = await supabaseClient.from('net_worth_history').delete().eq('user_id',currentUserId).eq('id', row.id).eq('total',row.total).select('id').single();
-        if(generation!==sessionGeneration)return;
-
-        if (error) { showToast('Erreur : ' + error.message, 'error'); return }
-
-        D.history.splice(i, 1);
-        removeHistoryAccountValues(row.month_date);
-        renderAll();
-        showToast('Mois supprimé');
-      }
+      function saveEditHistorique(){return saveOnce('saveEditHistorique',()=>integrity.save(false))}
 
       // ======================== OBJECTIFS ========================
       function objectifAccountFieldIds(mode) {
@@ -14415,6 +14045,7 @@
             if (generation !== sessionGeneration) return;
             if (error) throw error;
             dataLoad.state.settings='ready';
+            if(integrity.enabled() && values.currency && D.settings.currency!==values.currency)void dataLoad.load(['history']);
             Object.assign(D.settings, values);
             D.defaultGoal = false;
             D.defaultSettings = false;
@@ -14526,51 +14157,15 @@
       }
 
       // ================================================================
-      // RÉINITIALISATION DES DONNÉES (réelle, confirmation par saisie —
-      // même pattern que la suppression de compte).
-      // Supprime : transactions, comptes, objectifs, historique mensuel,
-      // settings et indicateurs.
-      // Conserve : profil + préférences de notification (identité, pas de
-      // données financières) ; le compte Auth est inchangé.
-      // ================================================================
-      const RESET_CONFIRM_TEXT = 'réinitialiser mes données';
-
       function openResetDataModal() {
         if (!requireLogin()) return;
-        const overlay = document.getElementById('modal-resetData');
-        if (!overlay) return;
-        const input = document.getElementById('resetDataConfirmInput');
-        const btn = document.getElementById('resetDataConfirm');
-        const hint = document.getElementById('resetDataConfirmHint');
-        if (input) { input.value = ''; input.classList.remove('match'); }
-        if (btn) { btn.disabled = true; btn.textContent = 'Réinitialiser'; }
-        if (hint) hint.innerHTML = '&nbsp;';
-        document.body.style.overflow = 'hidden';
-        overlay.opener = document.activeElement;
+        const overlay=document.getElementById('modal-resetData');
+        overlay.opener=document.activeElement;
+        document.body.style.overflow='hidden';
         overlay.classList.add('show');
-        overlay.querySelector('.modal').scrollTop = 0;
-        overlay.querySelector('.modal-title, h2')?.focus({preventScroll:true});
-
-        const btnCancel = document.getElementById('resetDataCancel');
-        if (btnCancel && !btnCancel.dataset.bound) {
-          btnCancel.dataset.bound = '1';
-          btnCancel.addEventListener('click', closeResetDataModal);
-        }
-        if (input && !input.dataset.bound) {
-          input.dataset.bound = '1';
-          input.addEventListener('input', onResetDataInputChange);
-          input.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter' && btn && !btn.disabled) {
-              e.preventDefault();
-              confirmResetData();
-            }
-          });
-        }
-        if (btn && !btn.dataset.bound) {
-          btn.dataset.bound = '1';
-          btn.addEventListener('click', confirmResetData);
-        }
-        setTimeout(() => { if (overlay.classList.contains('show') && input) input.focus(); }, 60);
+        const cancel=document.getElementById('resetDataCancel');
+        cancel.onclick=closeResetDataModal;
+        cancel.focus();
       }
 
       function closeResetDataModal() {
@@ -14579,84 +14174,6 @@
         overlay.classList.remove('show');
         overlay.opener?.focus({preventScroll:true});
         document.body.style.overflow = '';
-      }
-
-      function onResetDataInputChange() {
-        const input = document.getElementById('resetDataConfirmInput');
-        const btn = document.getElementById('resetDataConfirm');
-        const hint = document.getElementById('resetDataConfirmHint');
-        if (!input || !btn) return;
-        const val = input.value.trim();
-        if (val.length === 0) {
-          btn.disabled = true;
-          input.classList.remove('match');
-          if (hint) hint.innerHTML = '&nbsp;';
-        } else if (val === RESET_CONFIRM_TEXT) {
-          btn.disabled = false;
-          input.classList.add('match');
-          if (hint) hint.innerHTML = '<span style="color:var(--green)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#check"></use></svg> Saisie correcte, vous pouvez valider</span>';
-        } else {
-          btn.disabled = true;
-          input.classList.remove('match');
-          if (hint) hint.innerHTML = '<span style="color:var(--text3)">Saisie incorrecte</span>';
-        }
-      }
-
-      async function confirmResetData() {
-        if (!requireLogin() || movementGuard.blocked() || savingActions.size) return;
-        const owner=currentUserId, generation=sessionGeneration;
-        const btn = document.getElementById('resetDataConfirm');
-        const input = document.getElementById('resetDataConfirmInput');
-        if (!btn || btn.disabled) return;
-        if (!input || input.value.trim() !== RESET_CONFIRM_TEXT) {
-          showToast('Saisie incorrecte.', 'error');
-          return;
-        }
-        const btnCancel = document.getElementById('resetDataCancel');
-        btn.disabled = true;
-        if (btnCancel) btnCancel.disabled = true;
-
-        try {
-          // Transactions d'abord (elles référencent les comptes)
-          for (const t of ['transactions', 'accounts', 'objectives', 'net_worth_history']) {
-            const { error } = await supabaseClient.from(t).delete().eq('user_id', owner);
-            if(generation!==sessionGeneration)return;
-            if (error) throw new Error(t + ' : ' + error.message);
-          }
-          // settings / indicators : lignes uniques (créées à l'inscription) → remise à zéro, pas de suppression
-          const { error: setErr } = await supabaseClient.from('settings')
-            .update({ revenu: 2200, goal: 20000, budget: 1800 }).eq('user_id', owner);
-          if(generation!==sessionGeneration)return;
-          if (setErr) throw new Error('settings : ' + setErr.message);
-          const { error: indErr } = await supabaseClient.from('indicators')
-            .update({ best_val: null, best_date: null, worst_val: null, worst_date: null, avg_epargne: null })
-            .eq('user_id', owner);
-          if(generation!==sessionGeneration)return;
-          if (indErr) throw new Error('indicators : ' + indErr.message);
-
-          D.accounts = [];
-          D.transactions = [];
-          D.objectives = [];
-          D.history = [];
-          writeHistoryAccountValues({});
-          D.settings = { revenu: 2200, goal: 20000, budget: 1800, currency: D.settings.currency, dateFormat: D.settings.dateFormat };
-          D.indicators = { bestVal: 0, bestDate: '-', worstVal: 0, worstDate: '-', avgEpargne: 0 };
-          closeResetDataModal();
-          D.defaultSettings = false;
-          D.defaultGoal = false;
-          settingsUI.clear('settings');
-          await loadAllData();
-          if(generation!==sessionGeneration)return;
-          renderAll();
-          if (btn) { btn.textContent = 'Réinitialiser'; btn.disabled = true; }
-          if (btnCancel) btnCancel.disabled = false;
-          showToast('Données réinitialisées — profil et préférences de notification conservés');
-        } catch (err) {
-          if (btn) { btn.textContent = 'Réinitialiser'; btn.disabled = false; }
-          if (btnCancel) btnCancel.disabled = false;
-          showToast('Erreur lors de la réinitialisation : ' + (err.message || err), 'error');
-          if(generation===sessionGeneration)await loadAllData(); // resynchronise l'affichage avec la base (réinitialisation éventuellement partielle)
-        }
       }
 
       // ======================== CSV EXPORT ========================
@@ -14671,6 +14188,7 @@
         D.transactions.forEach(t => {
           rows.push(['TRANSACTION', t.date, t.desc, t.account, t.cat, (t.type === 'income' ? 1 : -1) * t.amount, t.type === 'income' ? 'ENTRÉE' : 'SORTIE']);
         });
+        for (const a of D.archivedAccounts||[]) rows.push(['ARCHIVE',a.archived_at,a.name,a.bank,a.type,a.balance,'SOLDE']);
         // History
         rows.push([]);
         rows.push(['HISTORIQUE MENSUEL', 'MOIS', 'TOTAL', 'LIVRET A', 'BANQUE', 'ESPECES', 'VARIATION']);
@@ -14678,6 +14196,11 @@
           const delta = i === 0 ? null : h.total - D.history[i - 1].total;
           rows.push(['HISTORIQUE', h.m, h.total, h.livret, h.banque, h.esp, delta]);
         });
+        rows.push(['DÉTAIL','MOIS','ID','NOM','TYPE','SOLDE','DEVISE','ÉTAT']);
+        for(const h of D.history)for(const [id,value] of Object.entries(h.accountValues||{})){
+          const meta=h.snapshot?.accounts?.[id];
+          rows.push(['SOLDE',h.month_date,id,meta?.name,meta?.type,value,h.snapshot?.currency,integrity.label(h)]);
+        }
         // Objectives
         rows.push([]);
         rows.push(['OBJECTIFS', 'NOM', 'CIBLE', 'ACTUEL', 'RESTE', 'DATE', '%']);
@@ -15714,7 +15237,7 @@
             if (!a) return;
             ipActions(a.name, accTypeLabel(a.type) + ' · ' + fmt(a.balance), [
               { icon: 'pencil', label: 'Modifier le compte', run: () => actOnRow(D.accounts, a, editAccount) },
-              { icon: 'trash-2', label: 'Supprimer le compte', danger: true, run: () => actOnRow(D.accounts, a, deleteAccount) }
+              { icon: 'package', label: 'Archiver le compte',  run: () => actOnRow(D.accounts, a, deleteAccount) }
             ]);
           });
           // La liste peut avoir été réordonnée pendant la fermeture de la feuille.
@@ -15728,6 +15251,7 @@
             if (!row) return;
             const i = parseInt(row.dataset.i, 10), t = D.transactions[i];
             if (!t) return;
+            if(t.archived)return showToast('Compte archivé. Réactivez-le avant de modifier ce mouvement.');
             ipActions(t.desc, (t.type === 'income' ? '+' : '-') + fmt(t.amount) + ' · ' + (t.account || '—'), [
               { icon: 'pencil', label: 'Modifier la transaction', run: () => actOnRow(D.transactions, t, editTransaction) },
               { icon: 'trash-2', label: 'Supprimer la transaction', danger: true, run: () => actOnRow(D.transactions, t, deleteTx) }
@@ -15840,7 +15364,6 @@
               };
               ipActions(shortMonthLabel(h.m), 'Total ' + fmt(h.total), [
                 { icon: 'pencil', label: 'Modifier', run: function () { act(editHistoriqueRow); } },
-                { icon: 'trash-2', label: 'Supprimer', danger: true, run: function () { act(deleteHistoriqueRow); } }
               ]);
             });
             const original = window.renderAnalyse;

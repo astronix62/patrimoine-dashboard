@@ -30,6 +30,7 @@ const seed = () => {
     {id:13,m:'Mar 26',month_date:'2026-03-01',total:10500,livret:6500,banque:4000,esp:0},
     {id:14,m:'Avr 26',month_date:'2026-04-01',total:12000,livret:8000,banque:4000,esp:0}
   ];
+  D.history[3].accountValues={1:4000,2:8000};
   D.objectives = [
     {id:101,name:'Voyage',target:3000,current:1500,date:'2027-01-01',color:'#C8A84B',isMain:false},
     {id:202,name:'Sécurité',target:10000,current:8000,date:'2027-12-01',color:'#4CAF50',isMain:true},
@@ -107,9 +108,10 @@ async function checkIphone(browser, engine) {
   assert.equal(await page.locator('#editHistIdx').inputValue(),'4');
   await page.evaluate(()=>{closeModal('editHistorique');D.history.shift();renderAnalyse()});
   await page.locator('#ipMonthsList .ip-row').first().click();
-  page.once('dialog',dialog=>dialog.accept());
-  await page.locator('#ipActList button').filter({hasText:'Supprimer'}).click();
-  await page.waitForFunction(()=>D.history.length===3);
+  assert.equal(await page.locator('#ipActList button').filter({hasText:'Supprimer'}).count(),0);
+  assert.equal(await page.evaluate(()=>D.history.length),4);
+  // Même contrôle des variations après une série plus courte, sans effacement serveur.
+  await page.evaluate(()=>{ipCloseActions();D.history=D.history.slice(0,3);renderAll()});
   assert.equal(await page.locator('#ipMonthsList .ip-row').count(),3);
   assert.equal(await page.evaluate(()=>latestDelta()),-500);
   assert.match(await page.locator('#kpi-delta').textContent(),/4,55/);

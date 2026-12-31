@@ -9,7 +9,7 @@ function renderHealthDashboard() {
   const b = D.scoreBreakdown;
   const number = value => value.toLocaleString('fr-FR', {maximumFractionDigits:2});
   const history = (D.scoreHistory || []).filter(r => r && Number.isFinite(r.score) &&
-    /^\d{4}-\d{2}-\d{2}$/.test(r.month) && r.month <= currentPeriodKey() &&
+    /^\d{4}-\d{2}-\d{2}$/.test(r.month) && r.month <= localTodayStr() &&
     Number.isFinite(Date.parse(r.month)));
   if (!b) {
     panel.innerHTML = `<section class="diagnostic-empty">
@@ -19,7 +19,7 @@ function renderHealthDashboard() {
     if (history.length) drawScoreHistory(panel, history);
     return;
   }
-  const prev = history.filter(r => r.month < currentPeriodKey()).at(-1);
+  const prev = history.at(-1);
   const delta = prev ? b.score - prev.score : null;
   const evolution = !prev ? 'Première mesure' : delta === 0 ? 'Stable · 0 pt' :
     `${uiIcon(delta > 0 ? 'trending-up' : 'trending-down')} ${delta > 0 ? '+' : ''}${number(delta)} pt`;
@@ -130,51 +130,73 @@ function renderHealthDashboard() {
     Le ratio hausses / revenu retient uniquement les hausses sur les douze dernières variations. Les liquidités regroupent les comptes bancaires et les espèces.</p></details>`);
 }
 
-// Les relevés réels, espacés par observation, restent consultables au clavier.
-function drawScoreHistory(panel, history) {
-  const section = document.createElement('section');
-  section.className = 'diagnostic-history';
+
+// Historique persistant seulement, axe calendaire et échelle fixe, sans point de raccord.
+function drawScoreHistory(panel,all){
+  const section=document.createElement('section');
+  section.className='diagnostic-history';
   panel.append(section);
-  const last = history.length - 1;
-  const label = i => new Date(history[i].month + 'T12:00:00').toLocaleDateString('fr-FR',
-    {day:'numeric', month:'short',year:'numeric'});
-  section.innerHTML = '<h3>Évolution du score</h3>';
-  if (last < 1) {
-    section.classList.add('first-reading');
-    section.innerHTML += `<p>${last === 0 ? label(0)+' · '+history[0].score+'/100' : 'En attente de mesure'}</p>
-      <p>La courbe apparaîtra à la prochaine mesure. Une valeur est conservée par quinzaine.</p>`;
-    return;
+  const label=r=>new Date(r.measured_at||r.month+'T12:00:00Z').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric',timeZone:'Europe/Paris'});
+  const index=r=>Number(r.month.slice(0,4))*12+Number(r.month.slice(5,7));
+  const recent=all.filter(r=>index({month:localTodayStr()})-index(r)<12);
+  function paint(full){
+    const rows=full?all:recent,last=rows.length-1;
+    section.innerHTML=`<h3>Évolution du score</h3><output aria-live="polite"></output>
+     <div class="history-dates"><span>${rows.length?label(rows[0]):'12 derniers mois'}</span>
+     ${recent.length!==all.length?'<button class="btn btn-ghost btn-sm">'+(full?'12 mois':'Tout voir')+'</button>':''}
+     <span>${last>0?label(rows[last]):''}</span></div>`;
+    const toggle=section.querySelector('button');
+    if(toggle)toggle.onclick=()=>{paint(!full);section.querySelector('button').focus()};
+    const out=section.querySelector('output');
+    if(!rows.length){out.textContent='Aucun relevé sur la période.';return}
+    const day=i=>Date.parse(rows[i].month);
+    const x=i=>last?(day(i)-day(0))*100/(day(last)-day(0)):50;
+    const y=i=>100-rows[i].score;
+    const parts=[];
+    rows.forEach((r,i)=>{
+      if(!i||index(r)-index(rows[i-1])>1)parts.push([]);
+      parts.at(-1).push(i);
+    });
+    const plot=document.createElement('div');
+    plot.className='history-plot';
+    section.insertBefore(plot,section.querySelector('.history-dates'));
+    plot.innerHTML=`<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+     <defs><linearGradient id="scoreShade" x2="0" y2="1"><stop stop-color="var(--gold)" stop-opacity=".34"/>
+     <stop offset="1" stop-color="var(--gold)" stop-opacity="0"/></linearGradient></defs>
+     ${parts.filter(p=>p.length>1).map(p=>{
+       const line=p.map(i=>x(i)+','+y(i)).join(' ');
+       return `<polygon points="${x(p[0])},100 ${line} ${x(p.at(-1))},100" fill="url(#scoreShade)"/>
+       <polyline points="${line}" fill="none" stroke="var(--gold-light)" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+     }).join('')}</svg>
+     ${[0,50,100].map(v=>`<small style="bottom:${v}%">${v}</small>`).join('')}
+     ${rows.map((r,i)=>`<i class="history-point" style="left:${x(i)}%;top:${y(i)}%"></i>`).join('')}
+     <span class="history-marker"></span>
+     <input type="range" min="0" max="${last}" step="1" value="${last}" aria-label="Parcourir les relevés du score">`;
+    const marker=plot.querySelector('.history-marker'),slider=plot.querySelector('input');
+    function display(i){
+      const r=rows[i],prev=all[all.length-rows.length+i-1];
+      const delta=prev?r.score-prev.score:null;
+      const description=label(r)+' · '+r.score+'/100';
+      const text=!last?'Un seul relevé sur la période':prev?(delta===0?'Stable · 0 pt':(delta>0?'+':'')+delta+' pt')+' depuis le '+label(prev):'Première mesure';
+      slider.value=i;
+      slider.title=description+' · '+text;
+      slider.setAttribute('aria-valuetext',slider.title);
+      out.textContent=description;
+      const hint=document.createElement('small');
+      hint.textContent=text+(r.local?' · Copie locale':r.method?' · Relevé mensuel':' · Ancienne mesure');
+      out.append(hint);
+      marker.style.left=x(i)+'%';
+      marker.style.top=y(i)+'%';
+    }
+    function nearest(e){
+      const box=slider.getBoundingClientRect(),at=(e.clientX-box.left)*100/box.width;
+      const i=rows.reduce((best,_,j)=>Math.abs(x(j)-at)<Math.abs(x(best)-at)?j:best,0);
+      if(i!==slider.valueAsNumber)display(i);
+    }
+    slider.oninput=()=>display(slider.valueAsNumber);
+    slider.onpointerdown=e=>{e.preventDefault();slider.focus({preventScroll:true});slider.setPointerCapture(e.pointerId);nearest(e)};
+    slider.onpointermove=nearest;
+    display(last);
   }
-  const x = i => i*100/last;
-  const y = i => 100-history[i].score;
-  const path = history.map((_,i) => `${x(i)},${y(i)}`).join(' ');
-  section.innerHTML += `<output></output>
-    <div class="history-plot">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <defs><linearGradient id="scoreShade" x2="0" y2="1">
-          <stop stop-color="var(--gold)" stop-opacity=".32"/><stop offset="1" stop-color="var(--gold)" stop-opacity="0"/>
-        </linearGradient></defs>
-        <polygon points="0,100 ${path} 100,100" fill="url(#scoreShade)"/>
-        <polyline points="${path}" stroke="var(--gold-light)" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>
-      </svg>
-      ${history.length <= 32 ? history.map((_,i) => `<i class="history-point" style="left:${x(i)}%;top:${y(i)}%"></i>`).join('') : ''}
-      <span class="history-marker"></span>
-      <input type="range" min="0" max="${last}" step="1" value="${last}" aria-label="Parcourir les mesures du score">
-    </div>
-    <div class="history-dates"><span>${label(0)}</span><span>${label(last)}</span></div>`;
-  const slider = section.querySelector('input');
-  const marker = section.querySelector('.history-marker');
-  function display(i) {
-    const description = label(i)+' · '+history[i].score+'/100';
-    if (slider.valueAsNumber !== i) slider.value = i;
-    slider.setAttribute('aria-valuetext', description);
-    section.querySelector('output').textContent = description;
-    marker.style.left = x(i)+'%';
-    marker.style.top = y(i)+'%';
-  }
-  slider.addEventListener('input', () => display(slider.valueAsNumber));
-  slider.addEventListener('pointermove', e => {
-    if (e.pointerType === 'mouse' && !e.buttons) display(Math.round(Math.min(1,Math.max(0,e.offsetX/slider.clientWidth))*last));
-  });
-  display(last);
+  paint(false);
 }

@@ -155,12 +155,13 @@ async function shoot(p,name){
     assert.equal(reads.slice(before).filter(t=>t==='accounts').length,2);
     await fresh.close();
     console.log('PASS mise à niveau depuis f56214b, refus, latence, reprise concurrente dédupliquée');
-    version='582083b';
+    for(const baseline of ['582083b','d41614d']){
+    version=baseline;
     const prior=await b.newContext({...options,storageState:await context.storageState()});
     const existing=await tab(prior);
     await ready(existing);
     await existing.waitForFunction(()=>!!navigator.serviceWorker.controller);
-    assert.equal(await existing.locator('#capitalDesk').count(),0);
+    assert.equal(await existing.locator('#capitalDesk').count(),baseline==='582083b'?0:1);
     version=candidate;
     await existing.reload();
     await ready(existing);
@@ -170,7 +171,8 @@ async function shoot(p,name){
     await existing.waitForSelector('#historyRows tr');
     assert.equal(await existing.evaluate(()=>charts.catChart.config.type),'doughnut');
     await prior.close();
-    console.log('PASS mise à niveau 582083b, SW actif, compte existant, temple et analyse');
+    console.log('PASS mise à niveau',baseline,'SW actif, compte existant, temple et analyse');
+    }
     const updated=await tab(context,'?mise-a-jour');
     await ready(updated);
     for(const f of ['plots.js','workspace.js','loading.js','desktop-auth.js','settings.js','workspace.css','settings.css']){
@@ -182,7 +184,7 @@ async function shoot(p,name){
     await updated.close();
     await old.reload();
     await ready(old);
-    await old.evaluate(()=>pendingScore);
+    assert(await old.evaluate(()=>!dataLoad.busy()));
     await old.close();
     await broken.reload();
     await ready(broken);

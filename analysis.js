@@ -128,7 +128,7 @@ window.analysisView=(()=>{
 
   function historyRows({rows,message}){
     // Les agrégats historiques et les montants explicites par identifiant restent distincts.
-    const names=new Map(D.accounts.map(a=>[String(a.id),accountLabel(a)]));
+    const names=new Map(integrity.series().map(a=>[String(a.id),a.name]));
     for(const {row} of rows){
       for(const id of Object.keys(row.accountValues||{}))if(!names.has(id))names.set(id,'Compte non identifié · '+id);
     }
@@ -139,8 +139,8 @@ window.analysisView=(()=>{
       if(column)return fmt(row.accountValues?.[column]);
       const list=[['Livret A',row.livret],['Banque',row.banque],['Espèces',row.esp]];
       const items=entries=>entries.map(([name,v])=>`<div>${escHtml(name)} <b>${fmt(v)}</b></div>`).join('');
-      return `<details><summary>Détail</summary><small>Par type</small>${items(list)}
-       <small>Par compte</small>${items([...names].map(([id,name])=>[name,row.accountValues?.[id]]))||'—'}</details>`;
+      return `<details><summary>Détail · ${integrity.label(row)}</summary><small>Par type</small>${items(list)}
+       <small>Par compte</small>${items(Object.entries(row.accountValues||{}).map(([id,v])=>[integrity.name(row,id),v]))||'—'}</details>`;
     }
     const term=search(value('historyQuery')),trend=value('historyTrend'),sort=value('historySort');
     const results=rows.filter(({row,m,caption,delta,gap})=>{
