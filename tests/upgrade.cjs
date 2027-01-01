@@ -155,16 +155,20 @@ async function shoot(p,name){
     assert.equal(reads.slice(before).filter(t=>t==='accounts').length,2);
     await fresh.close();
     console.log('PASS mise à niveau depuis f56214b, refus, latence, reprise concurrente dédupliquée');
-    for(const baseline of ['582083b','d41614d']){
+    for(const baseline of ['582083b','d41614d','d1751b3']){
     version=baseline;
     const prior=await b.newContext({...options,storageState:await context.storageState()});
     const existing=await tab(prior);
     await ready(existing);
     await existing.waitForFunction(()=>!!navigator.serviceWorker.controller);
     assert.equal(await existing.locator('#capitalDesk').count(),baseline==='582083b'?0:1);
+    const copies={['patrimoine_history_account_values_'+user.id]:'{"2022-01-01":{"1":0,"2":null}}',
+      ['patrimoine_score_history_'+user.id]:'[{"month":"2022-01-15","score":43}]'};
+    await existing.evaluate(c=>Object.entries(c).forEach(([k,v])=>localStorage.setItem(k,v)),copies);
     version=candidate;
     await existing.reload();
     await ready(existing);
+    assert(await existing.evaluate(c=>Object.entries(c).every(([k,v])=>localStorage.getItem(k)===v),copies));
     await existing.evaluate(()=>showPage('comptes'));
     await existing.waitForSelector('.pillar');
     await existing.evaluate(()=>showPage('analyse'));

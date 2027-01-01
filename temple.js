@@ -116,11 +116,16 @@ window.temple = (() => {
     if(!result.columns.length){
       row.innerHTML='<div class="capital-empty">Aucun solde positif à représenter.<br><button class="btn btn-ghost" data-jump="accounts">Voir les comptes</button></div>';
     }else{
+      row.classList.toggle('long-amount',result.columns.some(({a})=>fmt(a.balance).length>13));
       row.innerHTML=result.columns.map(({a,metal,scale})=>{
         const part=(name,h)=>`<svg aria-hidden="true" class="${name}" viewBox="0 0 144 ${h}" preserveAspectRatio="none"><use href="#t-${metal}-${name}"/></svg>`;
-        return `<button type="button" class="pillar ${metal}" data-account="${escHtml(a.id)}" style="--height:${scale*100}%" title="${escHtml(a.name)} · ${fmt(a.balance)}">
-           <span class="column-art">${part('cap',49)}${part('shaft',200)}${part('base',36)}</span>
-           <span class="plaque"><span>${escHtml(a.name)}</span><b>${fmt(a.balance)}</b></span></button>`;
+        const amount=fmt(a.balance);
+        // Une coupure éventuelle se fait entre deux groupes de milliers.
+        const text=escHtml(amount).replace(/([,\u202f])(?=\d{3})/g,'$1<wbr>');
+        return `<button type="button" class="pillar ${metal}" data-account="${escHtml(a.id)}" style="--height:${scale*100}%" title="${escHtml(a.name)} · ${escHtml(amount)}">
+           <span class="column-art"><span class="capital-head">
+             <b class="pillar-amount" style="--chars:${amount.length}">${text}</b>${part('cap',49)}</span>${part('shaft',200)}${part('base',36)}</span>
+           <span class="plaque"><span>${escHtml(a.name)}</span></span></button>`;
       }).join('');
     }
     if(!existing){
@@ -137,15 +142,19 @@ window.temple = (() => {
       // les montants. Réévaluer à chaque changement, sans détecter le navigateur.
       result.buildMs=performance.now()-start;
       const play=animate && result.buildMs<=100;
+      const moving=nodes.some(({btn,left})=>prev.has(btn.dataset.account)&&Math.abs(prev.get(btn.dataset.account).left-left)>1);
       for(const {btn,shaft,h,left} of nodes){
         const old=prev.get(btn.dataset.account);
         if(old?.focus)btn.focus({preventScroll:true});
         if(!play || !btn.animate)continue;
         const motion={duration:old?740:890,easing:'cubic-bezier(.2,.72,.2,1)'};
-        const from=old?.height??0;
+        const from=Math.min(old?.height??0,h*100/parseFloat(btn.style.getPropertyValue('--height')));
+        // Les colonnes se croisent lors d’un tri. Révéler les chiffres après le passage.
+        if(moving)btn.querySelector('.pillar-amount').animate(
+          [{opacity:0},{opacity:1}],{delay:740,duration:150,fill:'backwards'});
         if(old && old.left!==left)btn.animate([{transform:'translateX('+(old.left-left)+'px)'},{transform:'none'}],motion);
         shaft.animate([{transform:'scaleY('+from/h+')'},{transform:'none'}],motion);
-        btn.querySelector('.cap').animate([{transform:'translateY('+(h-from)+'px)'},{transform:'none'}],motion);
+        btn.querySelector('.capital-head').animate([{transform:'translateY('+(h-from)+'px)'},{transform:'none'}],motion);
         if(!old)btn.querySelector('.plaque').animate([{opacity:0},{opacity:1}],{...motion,duration:480});
       }
     }

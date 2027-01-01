@@ -21,7 +21,7 @@ const assert = require('node:assert/strict');
   await page.goto(process.env.TEST_ORIGIN || 'http://127.0.0.1:8000');
   await page.waitForFunction(()=>typeof window.refreshAuthUI==='function');
   // Isolate authentication from production data. No real account or financial writes.
-  await page.evaluate(()=>{window.onUserLoggedIn=async()=>{window.loads=(window.loads||0)+1};window.checkEvolutionMonthlyReminder=()=>{}});
+  await page.evaluate(()=>{window.onUserLoggedIn=async()=>{window.loads=(window.loads||0)+1};window.checkCurrentPeriod=()=>{}});
   assert(await page.locator('#authModal').isVisible());
   await page.setViewportSize({width:1152,height:600});
   await page.locator('[data-auth-target="loginBox"]').focus();

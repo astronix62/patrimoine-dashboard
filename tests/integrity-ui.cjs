@@ -63,8 +63,10 @@ isolated(async({a,db,at,tables,A})=>{
     await p.waitForSelector('.history-point');
     assert.equal(await p.locator('.history-point').count(),9);
     assert.equal(await p.locator('.history-plot polyline').count(),2);
+    assert.equal(await p.locator('.history-gap').count(),1);
     if(mobile)await p.locator('.history-plot').scrollIntoViewIfNeeded();
     const height=await p.locator('.diagnostic-history').evaluate(n=>n.offsetHeight);
+    if(!mobile)assert.equal(height,214);
     await screen('02-Sante');
     await p.evaluate(()=>{window.keep=D.scoreHistory;D.scoreHistory=D.scoreHistory.slice(-1);renderHealthDashboard()});
     assert.equal(await p.locator('.history-point').count(),1);

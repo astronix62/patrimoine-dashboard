@@ -237,6 +237,22 @@ begin
  end if;
 end $$;
 
+-- Au retour dans l’application après une veille, le serveur décide de la période.
+-- Ne pas exposer les dates, les comptes ni un identifiant de propriétaire en arguments.
+create function coffre.ensure_current_month() returns text language plpgsql security definer set search_path='' as $$
+declare u uuid:=auth.uid(); m date;
+begin
+ if u is null then raise exception 'Session requise' using errcode='42501';end if;
+ perform coffre.lock_owner(u);
+ m:=coffre.month_of(coffre.instant());
+ if not exists(select from public.net_worth_history where user_id=u
+     and month_date>=m and month_date<m+interval '1 month') then
+   if not exists(select from public.accounts where user_id=u and archived_at is null) then return null;end if;
+   perform coffre.cycle(u,true,false);
+ end if;
+ return to_char(m,'YYYY-MM');
+end $$;
+
 -- Une exécution par lot, avec sous-transaction par propriétaire. Relance sûre.
 create function coffre.daily() returns void language plpgsql security definer set search_path='' as $$
 declare u uuid; t timestamptz:=coffre.instant();
@@ -425,13 +441,19 @@ create function public.archive_account(entry text,archive boolean) returns boole
 create function public.revise_month(entry text,expected bigint,period_start date,
  amount text,changes jsonb,certified boolean,restore bigint default null) returns boolean
  language sql security invoker set search_path='' as $$select coffre.revise_month($1,$2,$3,$4,$5,$6,$7)$$;
+create function public.ensure_current_month() returns text language sql security invoker
+ set search_path='' as $$select coffre.ensure_current_month()$$;
+revoke all on function public.ensure_current_month() from public,anon,authenticated;
+grant execute on function public.ensure_current_month() to authenticated;
 revoke all on all functions in schema coffre from public,anon,authenticated;
 grant usage on schema coffre to authenticated;
-grant execute on function coffre.archive_account(text,boolean),coffre.revise_month(text,bigint,date,text,jsonb,boolean,bigint) to authenticated;
+grant execute on function coffre.ensure_current_month(),coffre.archive_account(text,boolean),coffre.revise_month(text,bigint,date,text,jsonb,boolean,bigint) to authenticated;
 revoke all on function public.archive_account(text,boolean),public.revise_month(text,bigint,date,text,jsonb,boolean,bigint),public.portable_data() from public,anon,authenticated;
 grant execute on function public.archive_account(text,boolean),public.revise_month(text,bigint,date,text,jsonb,boolean,bigint),public.portable_data() to authenticated;
 commit;
 
+-- Deux passages UTC couvrent les deux minuits de Paris. Le contrôle par jour local
+-- écarte le second passage si le premier a déjà traité la journée.
 -- Plan séparé NON ACTIVÉ. Après validation seulement, planificateur UTC, propriétaire contrôlé.
--- select cron.schedule('patrimoine-daily','10 1 * * *','select coffre.daily()');
+-- select cron.schedule('patrimoine-daily','0 22,23 * * *','select coffre.daily()');
 -- Une ligne récapitulative par mois et tâche. Purge éventuelle après 24 mois sur autorisation distincte.

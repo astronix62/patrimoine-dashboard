@@ -37,8 +37,8 @@ async function isolated(run,seed=true,beforeMigration){
   exec('initdb','-D','db','--no-locale','-E','UTF8','-U','postgres','--no-sync');
   exec('pg_ctl','-D','db','-l','server.log','-o',`-F -k ${root} -c listen_addresses=''`,'-w','start');
   up=true;
-  const connect=async(uid)=>{
-   const c=new Client({host:root,user:'postgres',database:'postgres',port:5432,ssl:false});
+  const connect=async(uid,database='postgres')=>{
+   const c=new Client({host:root,user:'postgres',database,port:5432,ssl:false});
    await c.connect();clients.push(c);
    if(uid)await c.query(`set role authenticated;set test.uid='${uid}'`);
    const q=async(s,...args)=>(await c.query(s,args)).rows;
@@ -46,7 +46,7 @@ async function isolated(run,seed=true,beforeMigration){
   };
   const db=await connect();
   await db(seed?schema:schema.split(' insert into net_worth_history')[0]);
-  if(beforeMigration)await beforeMigration({db,connect,A,B});
+  if(beforeMigration)await beforeMigration({db,connect,A,B,root});
   await db(read('audit-integrite'));
   await db(read('movements'));
   await db(read('integrite'));
@@ -54,7 +54,7 @@ async function isolated(run,seed=true,beforeMigration){
   if(seed)await db(`update net_worth_history set account_values='{"91":"1.20","1":null}' where id=1`);
   await db(`create table coffre.clock(t timestamptz);insert into coffre.clock values('2023-12-10 10:00Z');
     create or replace function coffre.instant() returns timestamptz language sql volatile set search_path='' as $$select t from coffre.clock$$;`);
-  await run({db,connect,A,B,tables,at:t=>db('update coffre.clock set t=$1',t),a:await connect(A),b:await connect(B)});
+  await run({db,connect,A,B,root,tables,at:t=>db('update coffre.clock set t=$1',t),a:await connect(A),b:await connect(B)});
  }finally{
   await Promise.all(clients.map(c=>c.end()));
   if(up)exec('pg_ctl','-D','db','-m','immediate','-w','stop');

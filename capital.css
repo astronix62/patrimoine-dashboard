@@ -86,19 +86,32 @@
 .pillar.silver { --alloy:#e1e4eb }
 .pillar.bronze { --alloy:#e4a77a }
 .pillar.stone { --alloy:#d2c8bc }
-.column-art { display:flex; justify-content:end; flex-direction:column; position:relative; width:min(83%,21cqh); height:77.5%;
+.colonnade { --amount-size:clamp(14px,1.45cqw,26px); --lines:1 }
+@container (width < 1020px) { .colonnade.long-amount { --lines:2 } }
+@container (width < 730px) { .colonnade { --lines:2 } }
+/* Même ligne de base pour tous. Réserver la hauteur du texte et du survol
+   sous la corniche, indépendamment du rang et du sens de lecture. */
+.column-art { flex:none; display:flex; justify-content:end; flex-direction:column; position:relative; width:min(83%,21cqh); height:calc(73.81% - var(--amount-size)*1.2*var(--lines) - 1cqh - 8px);
   transition:filter .25s,transform .25s }
 .column-art::before { content:''; position:absolute; width:160%; bottom:-3%; left:-30%; height:14%;
   background:radial-gradient(ellipse at 50% 60%,color-mix(in srgb,var(--alloy) 32%,transparent), transparent 68%); pointer-events:none }
 .column-art svg { width:100%; position:relative; flex:none; overflow:visible }
-.column-art .cap { height:14% }
+.capital-head { position:relative; flex:none; height:14%; display:flex; justify-content:center }
+.column-art .cap { height:100% }
+.pillar-amount { position:absolute; bottom:calc(100% + 1cqh); width:15.8cqw; text-align:center;
+  font-family:inherit; font-size:max(12px,min(var(--amount-size),25cqw / var(--chars)));
+  line-height:1.2; font-weight:600; font-variant-numeric:tabular-nums; color:var(--alloy);
+  text-shadow:0 1px 3px #000; pointer-events:none; text-wrap:balance }
+.gold .pillar-amount { color:#ffe19a; text-shadow:0 1px 3px #170f02,0 0 11px #e9aa3899,0 0 23px #dca53955 }
+.stone .pillar-amount { color:#f5eee1 }
+.bronze .pillar-amount { color:#f1b58a }
+.silver .pillar-amount { color:#f2f5ff }
 .column-art .shaft { height:calc(var(--height)*.76); transform-origin:bottom }
 .column-art .base { height:10% }
 .pillar:is(:hover,:focus-visible) .column-art { filter:brightness(1.18) drop-shadow(0 0 12px color-mix(in srgb,var(--alloy) 27%,transparent)); transform:translateY(-3px) }
 .pillar:focus-visible { outline:2px solid var(--alloy); outline-offset:-2px }
-.plaque { height:27.5%; width:100%; display:grid; align-content:center; justify-items:center; gap:.55cqh; position:relative; padding:1cqh 0 0 }
+.plaque { flex:none; height:26.19%; width:100%; display:grid; grid-template-columns:100%; align-content:start; position:relative; padding:2.4cqh 0 0 }
 .plaque span { width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:clamp(12px,1cqw,18px); color:#eee2d2 }
-.plaque b { font-size:clamp(14px,1.25cqw,26px); max-width:100%; overflow-wrap:anywhere; font-weight:550; font-variant-numeric:tabular-nums }
 .capital-note { display:flex; align-items:center; justify-content:center; gap:7px; color:var(--ink-muted); font-size:12px; padding:10px 14px }
 #capitalDesk .ledger { scroll-margin-block-start:var(--space) }
 @media(max-width:1100px) {

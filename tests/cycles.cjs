@@ -112,7 +112,6 @@ const assert=require('node:assert/strict');
     await ready();
     await p.waitForFunction(()=>getTotal()===950 && !!charts.evoChart?.width);
     await p.evaluate(()=>{
-      deferEvolutionMonthlyReminder();
       const host=document.getElementById('evoDetailChart').parentNode;
       host.style.display='none';
       showPage('evolution');
@@ -131,7 +130,7 @@ const assert=require('node:assert/strict');
     assert(await p.locator('.desktop-welcome').isHidden());
     await p.click('#demoNoticeOk');
     await p.waitForSelector('#modal-demoNotice',{state:'hidden'});
-    await p.evaluate(()=>deferEvolutionMonthlyReminder());
+    assert.equal(await p.locator('#modal-evolutionReminder.show').count(),0);
     await exit();
     assert.deepEqual(errors,[]);
     console.log('PASS démo et avertissement');

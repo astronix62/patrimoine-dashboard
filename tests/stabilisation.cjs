@@ -10,7 +10,7 @@ async function scenario(browser,caption,options,test){
     await login();
     const ready=async()=>{
       await p.waitForFunction(()=>currentUserId && !dataLoad.busy() && !document.querySelector('#authModal.show') && !document.querySelector('.app').inert);
-      await p.evaluate(()=>deferEvolutionMonthlyReminder());
+      assert.equal(await p.locator('#modal-evolutionReminder.show').count(),0);
       await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     };
     await test({...app,ready});

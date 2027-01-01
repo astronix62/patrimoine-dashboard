@@ -3,7 +3,34 @@ const integrity=(()=>{
   const el=id=>document.getElementById(id);
   const caption={open:'Provisoire',closed:'Clôturé',manual:'Corrigé manuellement'};
   const label=h=>(caption[h.phase]||'Ancien relevé')+(h.complete?'':' · détail incomplet');
-  let supported=false,draft,reader=0;
+  let supported=false,draft,reader=0,opening='',openingError=false;
+  const paris=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit'});
+  const period=(now=new Date())=>paris.format(now);
+  function monthText(date){
+    const m=String(date).slice(0,7);
+    return MOIS_AFFICHAGE[Number(m.slice(5,7))-1]+' '+m.slice(0,4);
+  }
+  // Un rattrapage par session et période, sans montant ni date fournis par le client.
+  async function ensureMonth(retry=false){
+    if(!supported||!currentUserId||!D.accounts.length||!dataLoad.ready('history','accounts'))return;
+    const session=sessionGeneration,month=period();
+    if(D.history.some(h=>h.month_date.slice(0,7)===month)){openingError=false;return}
+    if(opening===month&&(!retry||!openingError))return;
+    opening=month;openingError=false;
+    const control=new AbortController(),timer=setTimeout(()=>control.abort(),8000);
+    try{
+      const {data,error}=await supabaseClient.rpc('ensure_current_month').abortSignal(control.signal);
+      if(session!==sessionGeneration||opening!==month)return;
+      if(error||data!==month)throw Error();
+      await dataLoad.load(['history','scores']);
+      if(session!==sessionGeneration||opening!==month)return;
+      openingError=!dataLoad.ready('history')||!D.history.some(h=>h.month_date.slice(0,7)===month);
+    }catch{if(session===sessionGeneration&&opening===month)openingError=true}
+    finally{clearTimeout(timer)}
+    if(session!==sessionGeneration||opening!==month)return;
+    if(openingError)showToast('Ouverture du mois non confirmée. Réessayez dans Paramètres › Automatismes.','error');
+    if(!retry&&!openingError&&!el('prefs-automation').hidden)void events();
+  }
   function detect(row){
     if(!supported && row && ['archived_at','revision','measured_at'].some(k=>Object.hasOwn(row,k))){
       supported=true;
@@ -11,7 +38,7 @@ const integrity=(()=>{
     }
   }
   function reset(){
-    supported=false;draft=null;reader++;
+    supported=false;draft=null;reader++;opening='';openingError=false;
     if(typeof portable!=='undefined')portable.configure(false);
     D.archivedAccounts=[];
     for(const id of ['editHistAccountFields','histAccountFields'])el(id).oninput=null;
@@ -46,12 +73,35 @@ const integrity=(()=>{
   }
   const month=h=>Number(h.month_date.slice(0,4))*12+Number(h.month_date.slice(5,7));
   const gap=(a,b)=>a&&b&&month(b)-month(a)>1;
-  const timeline=rows=>rows.flatMap((r,i)=>gap(rows[i-1],r)?[null,r]:[r]);
+  // Une colonne par mois civil. Les cases vides ne sont jamais des relevés.
+  const timeline=(rows,map=r=>r)=>rows.flatMap((r,i)=>{
+    const missing=gap(rows[i-1],r)?month(r)-month(rows[i-1])-1:0;
+    return [...Array(missing).fill(null),map(r,i)];
+  });
+  const ticks=(rows,axis)=>axis.map((_,i)=>{
+    const m=month(rows[0])-1+i;
+    return MOIS_AFFICHAGE[m%12]+' '+Math.floor(m/12);
+  });
+  function bridges(values,axis,rows,id){
+    let previous=null;
+    const pairs=[];
+    values.forEach((value,i)=>{
+      if(Number.isFinite(value)){
+        if(previous!==null && previous+1<i)pairs.push([previous,i]);
+        previous=i;
+      }else if(id!=null && axis[i]!=null){
+        const row=rows[axis[i]];
+        // Une absence certifiée interrompt la série, même après réactivation.
+        if(row.complete && !known(row,String(id)))previous=null;
+      }
+    });
+    return pairs;
+  }
   function summary(rows){
     const partial=rows.filter(h=>!h.complete).length;
     el('coverage').textContent=[partial?partial+(partial===1?' relevé':' relevés')+' au détail incomplet ou non certifié. Seuls les soldes connus sont représentés.':'',
       rows.some((h,i)=>gap(rows[i-1],h))?'Des mois sont absents.':'',
-      rows.some(h=>h.clue&&!h.complete)?'Des pistes locales sont disponibles dans le détail.':''].filter(Boolean).join(' ');
+      rows.some(h=>h.clue&&!h.complete)?'Des copies locales sont à vérifier dans le détail.':''].filter(Boolean).join(' ');
   }
 
   // Les additions du formulaire sont décimales. Le serveur compare le total exact et la révision.
@@ -80,12 +130,14 @@ const integrity=(()=>{
     const canStage=clues.some(([id,v])=>ids.includes(id)&&h.accountValues?.[id]==null&&decimal.test(String(v)));
     const groups=h?[['Livret',h.livret],['Banque',h.banque],['Espèces',h.esp]].filter(([,v])=>v!=null):[];
     const currency=h?.snapshot?.currency;
+    const blank=!h&&!supported&&!ids.length&&!D.history.length;
+    const hasDetails=ids.some(id=>h?.accountValues?.[id]!=null);
     box.innerHTML=`<p>${h?label(h)+' · '+escHtml(currency||'Devise non documentée'):'Saisie manuelle'}</p>
       ${h&&!h.complete?'<p class="expense-data-warning">Répartition incomplète. Total enregistré conservé, même si des soldes sont inconnus.</p>':''}
       ${h?.captured?'<small>Photographie du '+stamp(h.captured)+'</small>':''}
       ${h?.phase==='manual'?'<small>Dernière correction le '+stamp(h.recorded)+'</small>':''}
       ${h?.unreadable?'<p>Format historique à vérifier. Modification bloquée.</p>':''}
-      ${!supported?(h?'<p>Consultation uniquement jusqu’à l’activation du versionnement. Conservez les copies locales depuis Paramètres.</p>':'<p>Seuls le total et les catégories seront enregistrés sur le serveur. Le détail restera sur cet appareil. Vérifiez tous les soldes avant de confirmer.</p>'):''}
+      ${blank?'<p>La saisie du total seul nécessite le service de relevés versionnés. Sa disponibilité sera vérifiée avant confirmation.</p>':!supported?(h?'<p>Consultation uniquement jusqu’à l’activation du versionnement. Conservez les copies locales depuis Paramètres.</p>':'<p>Le service de relevés versionnés est indisponible. Tous les soldes sont requis ici. Seuls le total et les catégories seront synchronisés. Ne saisissez aucun solde incertain.</p>'):''}
       ${groups.length?'<small>Catégories enregistrées · '+groups.map(([k,v])=>k+' '+v).join(' · ')+'</small>':''}
       ${clues.length?`<details data-clues><summary>Copie locale à vérifier</summary>
         <p>Cette copie peut être ancienne. Vérifiez les identifiants sur vos justificatifs.</p>
@@ -93,10 +145,11 @@ const integrity=(()=>{
         ${canStage&&supported&&!h.unreadable?'<p><button type="button" class="btn btn-ghost" data-preview>Préremplir les champs vides</button></p><small>Les comptes non reconnus restent à part. Aucun enregistrement automatique.</small>':''}
       </details>`:''}
       <label class="balance-entry">Total du relevé<input class="form-input" data-total inputmode="decimal" value="${h?.total??''}" placeholder="Obligatoire"></label>
+      ${supported?' <p class="s-desc">Le total seul suffit. Vous pouvez ajouter les soldes connus et laisser les autres champs vides.</p>':''}
       ${fields.filter((_,i)=>known(h,ids[i])).join('')}
-      ${ids.some(id=>!known(h,id))?' <details '+(h?'':'open')+'><summary>Renseigner des comptes attestés</summary><p>Uniquement si vous confirmez leur présence ce mois-là. Les noms et types actuels seront associés aux nouvelles lignes.</p>'+fields.filter((_,i)=>!known(h,ids[i])).join('')+'</details>':''}
-      <label><input type="checkbox" data-cert ${h?.complete?'checked':''}> Je confirme que cette répartition est exhaustive.</label>
-      <small>Un solde saisi ne remplace jamais automatiquement le total. La correction restera protégée des mises à jour automatiques.</small>
+      ${ids.some(id=>!known(h,id))?' <details '+((h&&!hasDetails)||(!h&&supported)?'':'open')+'><summary>Renseigner des comptes attestés</summary><p>Uniquement si vous confirmez leur présence ce mois-là. Les noms et types actuels seront associés aux nouvelles lignes.</p>'+fields.filter((_,i)=>!known(h,ids[i])).join('')+'</details>':''}
+      <label ${!ids.length?'hidden':''}><input type="checkbox" data-cert ${h?.complete?'checked':''}> Je confirme que cette répartition est exhaustive.</label>
+      ${supported?'<small>Une correction manuelle protège le relevé des mises à jour automatiques. Le total ne change que si vous le modifiez.</small>':''}
       <div data-versions></div>`;
     state.inputs=ids.map((_,i)=>el((h?'editHist':'hist')+'Account'+i));
     state.amount=box.querySelector('[data-total]');
@@ -152,7 +205,7 @@ const integrity=(()=>{
     if(!state.cert.checked||!D.accounts.length||D.accounts.some(a=>!Object.hasOwn(changes,a.id))||
        Object.keys(changes).length!==D.accounts.length)
       return fail('Renseignez et confirmez tous les soldes pour ce nouveau relevé. Un montant inconnu doit rester vide.');
-    const month=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit'}).format(new Date());
+    const month=period();
     if(when.slice(0,7)>month)return fail('Le mois ne peut pas être futur.');
     const groups={livret:0n,banque:0n,especes:0n};
     let total=0n;
@@ -197,7 +250,8 @@ const integrity=(()=>{
     const {h,ids,inputs,amount,cert}=state;
     if(!!h===add||h?.unreadable||h&&(!D.history.includes(h)||h.revision==null))return showToast('Rouvrez ce relevé.','error');
     const when=h?.month_date||moisLabelToDate(el('histMois').value.trim());
-    if(!when)return showToast('Mois invalide.','error');
+    if(!when)return showToast('Mois invalide. Précisez juin ou juillet, ou utilisez AAAA-MM.','error');
+    if(!h&&when.slice(0,7)>period())return showToast('Le mois ne peut pas être futur.','error');
     if(!h&&D.history.some(x=>x.month_date.slice(0,7)===when.slice(0,7)))return showToast('Relevé existant. Utilisez Modifier un mois.','error');
     const previous=version?.previous;
     const next=previous?String(previous.total):read(amount);
@@ -220,14 +274,27 @@ const integrity=(()=>{
         const v=read(inputs[i]);
         if(!v&&h?.accountValues?.[id]==null)continue;
         if(!decimal.test(v))return showToast('Vérifiez les soldes. Aucun solde connu ne peut être effacé.','error');
-        if(inputs[i].defaultValue===v)continue;
+        if(inputs[i].defaultValue===v||decimal.test(inputs[i].defaultValue)&&units(inputs[i].defaultValue)===units(v))continue;
         changes[id]=v;
         diff.push(name(h,id)+' · '+value(before,id)+' → '+v);
       }
     }
-    if(!supported)return addBeforeMigration(state,when,next,changes,diff);
+    if(!version&&complete){
+      const amounts=inputs.map(read).filter(Boolean);
+      if(!amounts.length||amounts.reduce((sum,n)=>sum+units(n),0n)!==units(next))
+        return showToast('La répartition déclarée exhaustive doit correspondre au total.','error');
+    }
+    if(!supported){
+      if(ids.length||D.history.length)return addBeforeMigration(state,when,next,changes,diff);
+      // Un profil entièrement vide ne permet pas de reconnaître le schéma par ses lignes.
+      // Vérifier les colonnes uniquement à la demande, sans écrire ni simuler un compte.
+      const probe=await supabaseClient.from('net_worth_history').select('revision,phase,complete').eq('user_id',currentUserId).limit(1);
+      if(draft!==state||sessionGeneration!==state.session)return;
+      if(probe.error||!Array.isArray(probe.data))return showToast('Service de relevés versionnés indisponible. Aucun enregistrement.','error');
+      if(probe.data.length)return showToast('Historique modifié. Actualisez avant de continuer.','error');
+    }
     if(complete!==!!h?.complete)diff.push(complete?'Répartition exhaustive':'Répartition partielle');
-    if(h&&!diff.length&&String(h.total)===next&&!version)return showToast('Aucune modification.');
+    if(h&&!diff.length&&units(String(h.total))===units(next)&&!version)return showToast('Aucune modification.');
     if(h&&!h.complete)diff.unshift('Répartition initiale incomplète. Les valeurs non renseignées restent inconnues.');
     if(!version&&state.previewed)diff.unshift('Préremplissage depuis cet appareil. Vérifiez chaque montant.');
     if(!version&&complete&&h)diff.push('Les catégories seront recalculées selon les types associés aux soldes confirmés.');
@@ -280,8 +347,18 @@ const integrity=(()=>{
     const host=el('automationLog'),id=++reader;
     if(!currentUserId)return;
     host.textContent='En cours de vérification…';
+    if(openingError)await ensureMonth(true);
+    if(id!==reader)return;
     if(!supported&&D.accounts.length&&dataLoad.ready('accounts')){
-      host.textContent='Service non configuré. Aucune clôture automatique ni sauvegarde mensuelle du score. Les copies de cet appareil sont exportables dans Vos données.';
+      const key=period();
+      const status=!dataLoad.ready('history')?'Historique indisponible':
+        D.history.some(h=>h.month_date.slice(0,7)===key)?'Relevé présent':'Aucun relevé enregistré';
+      host.innerHTML=`<p><b>${monthText(key)}</b> · ${status}</p>
+        <div class="automation-grid">
+          <article><h3>Relevé provisoire</h3><b>Service non configuré</b><small>La création mensuelle attend l’activation du service sur le serveur.</small></article>
+          <article><h3>Clôture patrimoniale</h3><b>Inactive</b><small>Les mois absents ne sont pas reconstitués.</small></article>
+          <article><h3>Santé financière</h3><b>Historique mensuel inactif</b><small>Les copies locales sont exportables depuis Données.</small></article>
+        </div>`;
       return;
     }
     const {data,error}=await supabaseClient.from('automation_events').select('task,period,outcome,attempted,succeeded')
@@ -293,7 +370,9 @@ const integrity=(()=>{
     }
     const tasks={cycle:'Contrôle quotidien',close:'Clôture patrimoniale',health:'Santé financière',capture:'Relevé provisoire',check:'Intégrité des soldes'};
     const result={ok:'Réussi',failed:'Échec · nouvelle tentative nécessaire',partial:'À vérifier',protected:'Relevé préservé',missing:'Données manquantes'};
-    host.innerHTML=`${D.objectives.some(o=>o.localLink)?'<p class="expense-data-warning">Un objectif est lié uniquement sur cet appareil. Vérifiez et enregistrez son lien dans Objectifs. Le score serveur peut différer.</p>':''}<p>${data.length?'Dernières opérations enregistrées':'En attente de la première exécution'} · Planification non vérifiée</p>
+    const current=D.history.find(h=>h.month_date.slice(0,7)===period());
+    const monthStatus=!dataLoad.ready('history')?'État du mois inconnu':current?label(current):openingError?'Ouverture non confirmée · actualisez pour réessayer':'En attente de capture';
+    host.innerHTML=`<p><b>${monthText(period())}</b> · ${monthStatus}</p>${D.objectives.some(o=>o.localLink)?'<p class="expense-data-warning">Un objectif est lié uniquement sur cet appareil. Vérifiez et enregistrez son lien dans Objectifs. Le score serveur peut différer.</p>':''}<p>${data.length?'Dernières opérations enregistrées':'En attente de la première exécution'} · Planification non vérifiée</p>
       <div class="automation-grid">${Object.entries(tasks).map(([key,title])=>{
         const list=data.filter(r=>r.task===key),last=list[0];
         const success=list.map(r=>r.succeeded).filter(Boolean).sort().at(-1);
@@ -304,5 +383,5 @@ const integrity=(()=>{
       <details open><summary>Journal mensuel · dernier essai par opération</summary>${data.map(r=>`<div><span>${tasks[r.task]||'Opération'} · ${escHtml(r.period.slice(0,7))}
        <small>${stamp(r.attempted)}</small></span><b>${result[r.outcome]||'État inconnu'}</b></div>`).join('')}</details>`;
   }
-  return {detect,enabled:()=>supported,reset,decode,name,series,gap,timeline,summary,label,editor,save,archive,archives,events};
+  return {period,monthText,ensureMonth,detect,enabled:()=>supported,reset,decode,name,series,gap,timeline,ticks,bridges,summary,label,editor,save,archive,archives,events};
 })();

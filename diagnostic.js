@@ -136,7 +136,9 @@ function drawScoreHistory(panel,all){
   const section=document.createElement('section');
   section.className='diagnostic-history';
   panel.append(section);
-  const label=r=>new Date(r.measured_at||r.month+'T12:00:00Z').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric',timeZone:'Europe/Paris'});
+  const instant=r=>Number.isFinite(Date.parse(r.measured_at))?Date.parse(r.measured_at):Date.parse(r.month+'T12:00:00Z');
+  all=[...all].sort((a,b)=>instant(a)-instant(b));
+  const label=r=>new Date(instant(r)).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric',timeZone:'Europe/Paris'});
   const index=r=>Number(r.month.slice(0,4))*12+Number(r.month.slice(5,7));
   const recent=all.filter(r=>index({month:localTodayStr()})-index(r)<12);
   function paint(full){
@@ -149,12 +151,20 @@ function drawScoreHistory(panel,all){
     if(toggle)toggle.onclick=()=>{paint(!full);section.querySelector('button').focus()};
     const out=section.querySelector('output');
     if(!rows.length){out.textContent='Aucun relevé sur la période.';return}
-    const day=i=>Date.parse(rows[i].month);
-    const x=i=>last?(day(i)-day(0))*100/(day(last)-day(0)):50;
+    const day=i=>instant(rows[i]);
+    const duration=last?day(last)-day(0):0;
+    const x=i=>duration?(day(i)-day(0))*100/duration:50;
     const y=i=>100-rows[i].score;
-    const parts=[];
+    const parts=[],gaps=[];
+    const fortnight=r=>!r.method && /-(01|15)$/.test(r.month);
+    const slot=r=>index(r)*2+Number(r.month.endsWith('-15'));
     rows.forEach((r,i)=>{
-      if(!i||index(r)-index(rows[i-1])>1)parts.push([]);
+      const prev=rows[i-1];
+      if(!prev || index(r)-index(prev)>1 ||
+          (fortnight(prev)&&fortnight(r)&&slot(r)-slot(prev)>1)){
+        parts.push([]);
+        if(i)gaps.push([i-1,i]);
+      }
       parts.at(-1).push(i);
     });
     const plot=document.createElement('div');
@@ -163,6 +173,8 @@ function drawScoreHistory(panel,all){
     plot.innerHTML=`<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
      <defs><linearGradient id="scoreShade" x2="0" y2="1"><stop stop-color="var(--gold)" stop-opacity=".34"/>
      <stop offset="1" stop-color="var(--gold)" stop-opacity="0"/></linearGradient></defs>
+     ${gaps.map(([a,b])=>`<line class="history-gap" x1="${x(a)}" y1="${y(a)}" x2="${x(b)}" y2="${y(b)}"
+       stroke="var(--gold-light)" stroke-width="1.8" opacity=".78" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>`).join('')}
      ${parts.filter(p=>p.length>1).map(p=>{
        const line=p.map(i=>x(i)+','+y(i)).join(' ');
        return `<polygon points="${x(p[0])},100 ${line} ${x(p.at(-1))},100" fill="url(#scoreShade)"/>
@@ -190,6 +202,11 @@ function drawScoreHistory(panel,all){
     }
     function nearest(e){
       const box=slider.getBoundingClientRect(),at=(e.clientX-box.left)*100/box.width;
+      if(gaps.some(([a,b])=>at>x(a)+700/box.width&&at<x(b)-700/box.width)){
+        slider.removeAttribute('title');
+        return;
+      }
+      slider.title=slider.getAttribute('aria-valuetext');
       const i=rows.reduce((best,_,j)=>Math.abs(x(j)-at)<Math.abs(x(best)-at)?j:best,0);
       if(i!==slider.valueAsNumber)display(i);
     }

@@ -19,7 +19,6 @@ const mock = `
   }}) };
 `;
 const seed = () => {
-  evolutionMonthlyReminderPending = false;
   D.accounts = [
     {id:1,name:'Compte courant',type:'banque',balance:4000,icon:'🏦',bank:'Banque'},
     {id:2,name:'Épargne',type:'livret',balance:8000,icon:'💰',bank:'Banque'}

@@ -97,7 +97,7 @@ window.createDesktopAuth = function (modal) {
       if (!active()) return true;
       screen.hidden = true;
       running = false;
-      if (window.checkEvolutionMonthlyReminder) window.checkEvolutionMonthlyReminder();
+      if (window.checkCurrentPeriod) window.checkCurrentPeriod();
       return true;
     }
   };

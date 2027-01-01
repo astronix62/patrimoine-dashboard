@@ -34,7 +34,7 @@ const engine=process.env.TEST_ENGINE==='webkit'?webkit:chromium;
         const animation=col.getAnimations()[0];
         const pageMs=performance.now()-t;
         if(!animation){
-          if(!(buildMs>100) || !col.clientHeight || !document.querySelector('.pillar.gold .plaque b').innerText)
+          if(!(buildMs>100) || !col.clientHeight || !document.querySelector('.pillar.gold .pillar-amount').innerText)
             throw Error('Aucun rendu complet');
           return {svgMs:Math.round(svgMs),pageMs:Math.round(pageMs),direct:true,fps:null};
         }

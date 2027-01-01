@@ -78,7 +78,7 @@ const dataLoad = (() => {
           if(!valid(r,['total']) || ['livret','banque','especes'].some(k=>r[k]!=null && amount(r[k])===null) || !/^\d{4}-(0[1-9]|1[012])$/.test(month) || months.has(month))return false;
           months.add(month);
           return true;
-        },h=>({id:h.id,month_date:h.month_date,m:h.month_label||h.month_date,total:amount(h.total),
+        },h=>({id:h.id,month_date:h.month_date,m:integrity.monthText(h.month_date),total:amount(h.total),
           livret:h.snapshot?.legacyGroups?null:amount(h.livret),banque:h.snapshot?.legacyGroups?null:amount(h.banque),
           esp:h.snapshot?.legacyGroups?null:amount(h.especes),
           ...integrity.decode(h,saved[String(h.month_date)])}));
@@ -202,7 +202,7 @@ const dataLoad = (() => {
       if(document.querySelector('#modal-health.show')) renderHealthDashboard();
     });
     paint();
-    showEvolutionMonthlyReminderIfNeeded();
+    if(integrity.enabled())void integrity.ensureMonth();
     if(notificationPrefs && ready(...essentials,'transactions')){
       const prefs=notificationPrefs;
       notificationPrefs=null;

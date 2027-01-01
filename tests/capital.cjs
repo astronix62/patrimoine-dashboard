@@ -125,7 +125,7 @@ if(require.main===module)(async()=>{
       };
       showPage('comptes');
       if(!document.querySelector('.shaft').getAnimations().length){
-        if(!(budget>100) || !document.querySelector('.shaft').clientHeight || !document.querySelector('.plaque b').innerText)
+        if(!(budget>100) || !document.querySelector('.shaft').clientHeight || !document.querySelector('.pillar-amount').innerText)
           throw Error('Piliers absents ou sans mouvement malgré un rendu rapide');
         return {direct:true,budget};
       }

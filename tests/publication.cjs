@@ -52,6 +52,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
    assert.deepEqual(await p.evaluate(()=>readHistoryAccountValues()['2026-01-21']),{1:3000,2:7000});
    await p.evaluate(async()=>{showPage('parametres');await integrity.events()});
    assert.match(await p.textContent('#automationLog'),/non configuré/);
+   assert.equal(await p.locator('#automationLog article').count(),3);
+   if(!mobile&&process.env.SHOTS){
+     await p.click('#tab-automation');
+     await p.waitForSelector('#automationLog article');
+     await p.waitForSelector('#toastContainer .toast',{state:'detached'});
+     await p.screenshot({path:process.env.SHOTS+'/Automatismes-sans-migration.png'});
+   }
    const get=p.waitForEvent('download');
    await p.evaluate(()=>portableExport.click());
    const file=JSON.parse(fs.readFileSync(await (await get).path(),'utf8'));

@@ -16,24 +16,38 @@ function retrieveChartLibrary(){
 // Une seule observation par conteneur temporairement sans dimensions.
 // La navigation refait le rendu de la page à partir des données courantes.
 const waitingPlots = new Map();
+function mountWaiting(parent,job){
+  if(waitingPlots.get(parent)!==job)return;
+  if(job.session!==sessionGeneration || !job.node.isConnected)return forgetPlot(parent);
+  if(!parent.clientWidth||!parent.clientHeight)return;
+  forgetPlot(parent);
+  plot(job.node,job.config);
+}
 const plotSizes = new ResizeObserver(entries=>{
   for(const {target,contentRect} of entries){
     const job=waitingPlots.get(target);
-    if(!job || !contentRect.width || !contentRect.height) continue;
-    // Chart.js observe lui-même le parent. Monter le graphique pendant la
-    // notification de ce même élément crée une boucle de mesure sous WebKit.
-    plotSizes.unobserve(target);
-    job.frame=requestAnimationFrame(()=>{
-      if(waitingPlots.get(target)!==job)return;
-      waitingPlots.delete(target);
-      if(job.session===sessionGeneration && job.node.isConnected)plot(job.node,job.config);
-    });
+    if(!job || job.frame || !contentRect.width || !contentRect.height) continue;
+    // Monter en dehors de la notification pour éviter une boucle sous WebKit.
+    job.frame=requestAnimationFrame(()=>{job.frame=0;mountWaiting(target,job)});
   }
 });
+function waitForSize(parent,node,config){
+  const job={node,config,session:sessionGeneration};
+  waitingPlots.set(parent,job);
+  plotSizes.observe(parent);
+  // Rattraper une notification manquée au premier affichage sans boucle permanente.
+  const delays=[90,220,440,800,1500];
+  const check=()=>{
+    mountWaiting(parent,job);
+    if(waitingPlots.get(parent)===job&&delays.length)job.timer=setTimeout(check,delays.shift());
+  };
+  job.timer=setTimeout(check,delays.shift());
+}
 function forgetPlot(parent){
   const job=waitingPlots.get(parent);
   if(!job)return;
   cancelAnimationFrame(job.frame);
+  clearTimeout(job.timer);
   waitingPlots.delete(parent);
   plotSizes.unobserve(parent);
 }
@@ -100,6 +114,32 @@ function plotMessage(node,message,retry=false){
   node.after(el);
 }
 
+// Couche de dessin seule. Les points Chart.js, les aires et les infobulles
+// restent strictement limités aux mesures, y compris au cours d’une animation.
+const historyBridges={
+  id:'historyBridges',
+  beforeDatasetsDraw(chart){
+    const ctx=chart.ctx;
+    chart.data.datasets.forEach((set,i)=>{
+      if(!set.bridges?.length || !chart.isDatasetVisible(i))return;
+      const points=chart.getDatasetMeta(i).data;
+      ctx.save();
+      ctx.strokeStyle=set.borderColor;
+      ctx.globalAlpha*=.78;
+      ctx.lineWidth=Math.min(1.8,set.borderWidth);
+      ctx.setLineDash([4,4]);
+      ctx.beginPath();
+      for(const [a,b] of set.bridges){
+        const left=points[a],right=points[b];
+        if(!left||!right||left.skip||right.skip)continue;
+        ctx.moveTo(left.x,left.y);
+        ctx.lineTo(right.x,right.y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+};
 function plot(node,config) {
   if(!node || !currentUserId || document.documentElement.classList.contains('desktop-auth-transition'))return;
   const id=node.id;
@@ -128,8 +168,7 @@ function plot(node,config) {
     const inactive=node.closest('.page:not(.active)') || panel?.style.display==='none';
     if(inactive && !chart)return;
     if(!inactive && (!parent.clientWidth || !parent.clientHeight)){
-      waitingPlots.set(parent,{node,config,session:sessionGeneration});
-      plotSizes.observe(parent);
+      waitForSize(parent,node,config);
       return;
     }
     if(!window.Chart)throw new Error('Chart.js');
@@ -138,6 +177,14 @@ function plot(node,config) {
     if(config.type!=='line'||plotMotion.matches||document.documentElement.classList.contains('iphone-v2'))config.options.animation=false;
     if(config.type==='line' && config.data.labels.length===1)for(const set of sets)set.pointRadius=3;
     if(id==='evoDetailChart' && document.documentElement.classList.contains('iphone-v2'))config.options.plugins.legend.display=false;
+    if(id==='evoChart'||id==='evoDetailChart'||id==='spark-total'){
+      config.plugins=[historyBridges];
+      for(const set of sets){
+        set.bridges??=integrity.bridges(set.data);
+        if(!spark)set.pointHitRadius=6;
+      }
+      if(!spark)config.options.interaction.intersect=true;
+    }
     if(window.appearance)appearance.stylePlot(config,id);
     if(inactive){
       // Conserver le modèle à jour (thème, devise) sans dessiner hors écran.
@@ -167,7 +214,14 @@ function plot(node,config) {
       };
       charts[id]=new Chart(node,config);
       if(!charts[id].ctx)throw new Error('Canvas indisponible');
-      if(animate)drawing.set(charts[id],signature);
+      if(animate){
+        const initial=charts[id];
+        drawing.set(initial,signature);
+        // Une animation suspendue sans onComplete ne doit pas laisser un canevas vide.
+        setTimeout(()=>{
+          if(charts[id]===initial&&drawing.has(initial)&&!document.hidden)finishPlot(id,initial);
+        },Math.max(1200,config.options.animation.duration+350));
+      }
     }
   }catch{
     plotMessage(node,spark?'Réessayer':'Graphique indisponible · Réessayer',true);
@@ -176,6 +230,7 @@ function plot(node,config) {
 function resizePlots(){
   cancelAnimationFrame(resizeFrame);
   resizeFrame=requestAnimationFrame(()=>{
+    for(const [parent,job] of [...waitingPlots])mountWaiting(parent,job);
     for(const [id,chart] of Object.entries(charts)){
       if(!chart.canvas?.parentElement?.clientWidth || !chart.canvas.parentElement.clientHeight)continue;
       try{chart.resize()}catch{plotMessage(document.getElementById(id),'Graphique indisponible · Réessayer',true)}
@@ -194,6 +249,7 @@ function finishPlot(id,chart){
 }
 function resumePlots(){
   if(document.hidden)return;
+  for(const [parent,job] of [...waitingPlots])mountWaiting(parent,job);
   for(const [id,chart] of Object.entries(charts))finishPlot(id,chart);
 }
 document.addEventListener('visibilitychange',resumePlots);

@@ -21,7 +21,7 @@
   <title>Patrimoine Dashboard</title>
   <link rel="stylesheet" href="signature.css?v=22255e4583b3648e">
   <link rel="stylesheet" href="desktop-auth.css?v=7d2856e0b6b9fba0">
-  <script src="desktop-auth.js?v=a949ae57700233d6"></script>
+  <script src="desktop-auth.js?v=2f4c0c8263a0603d"></script>
 
   <!-- Favicon & icônes d'application : permet d'afficher le logo dans
        l'onglet du navigateur, les favoris, ET l'écran d'accueil mobile
@@ -2650,14 +2650,6 @@
       text-align: right;
     }
 
-    .evolution-reminder-modal { max-width: 440px; }
-    .evolution-reminder-icon { font-size: 28px; margin-bottom: 8px; }
-    .evolution-reminder-text {
-      margin-top: -8px;
-      color: var(--text2);
-      font-size: 12px;
-      line-height: 1.6;
-    }
 
     @media (max-width: 480px) {
       .history-account-fields { grid-template-columns: 1fr; }
@@ -5460,7 +5452,7 @@
   </style>
   <link rel="stylesheet" href="workspace.css?v=34360b97be2eef78">
   <link rel="stylesheet" href="settings.css?v=fd80a25dc7bc7dcf">
-  <link rel="stylesheet" href="capital.css?v=2a2fd7fb1dbd33de">
+  <link rel="stylesheet" href="capital.css?v=cb5acdd1b991bb26">
   <link rel="stylesheet" href="analysis.css?v=1311fe297cfadbaa">
   <link rel="stylesheet" href="appearance.css?v=df1b0df9287c6c0c">
   <link rel="stylesheet" href="integrity.css?v=ed794272a971e5cb">
@@ -6890,16 +6882,15 @@
       <div class="modal">
         <div class="modal-title"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#calendar-days"></use></svg> Ajouter un relevé</div>
         <div class="form-group">
-          <label class="form-label">Mois (ex: Jan 26)</label>
-          <input class="form-input" id="histMois" placeholder="Jan 26">
+          <label class="form-label" for="histMois">Mois et année</label>
+          <input class="form-input" id="histMois" placeholder="2026-06">
           <div class="s-desc" style="margin-top:3px">
-            Pré-rempli avec le mois en cours, modifiable (ex : Jan 26,
-            Févr. 2026, juillet 2025). Le dernier nombre est l'<strong>année</strong>.
+            Mois de Paris. Utilisez AAAA-MM ou le mois en lettres, par exemple juin 2026.
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Soldes par compte (<span class="currency-unit">€</span>)</label>
-          <div class="s-desc" style="margin:2px 0 8px">Saisissez le solde de chaque compte pour ce mois. Un champ vide ne vaut jamais zéro.</div>
+          <div class="form-label">Montants du mois (<span class="currency-unit">€</span>)</div>
+          <div class="s-desc" style="margin:2px 0 8px">Un solde laissé vide reste inconnu. Saisissez 0 uniquement pour un solde réellement nul.</div>
           <div class="history-account-fields" id="histAccountFields"></div>
         </div>
         <div class="history-total-summary">
@@ -6909,19 +6900,6 @@
         <div class="modal-actions">
           <button class="btn btn-ghost" onclick="closeModal('addHistorique')">Annuler</button>
           <button class="btn btn-gold" onclick="addHistorique()">Ajouter</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Rappel mensuel : proposer d'ajouter le point de patrimoine du mois -->
-    <div class="modal-overlay" id="modal-evolutionReminder" role="dialog" aria-modal="true" aria-labelledby="evolutionReminderTitle">
-      <div class="modal evolution-reminder-modal">
-        <div class="evolution-reminder-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#trending-up"></use></svg></div>
-        <div class="modal-title" id="evolutionReminderTitle">Votre point patrimoine du mois</div>
-        <p class="evolution-reminder-text">Souhaitez-vous enregistrer les soldes de vos comptes pour suivre l’évolution de votre patrimoine ce mois-ci ?</p>
-        <div class="modal-actions">
-          <button type="button" class="btn btn-ghost" onclick="deferEvolutionMonthlyReminder()">Plus tard</button>
-          <button type="button" class="btn btn-gold" onclick="startEvolutionMonthlyEntry()">Ajouter</button>
         </div>
       </div>
     </div>
@@ -7024,10 +7002,10 @@
       <div class="modal">
         <div class="modal-title"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="icons.svg#pencil"></use></svg> Modifier les données du mois</div>
         <input type="hidden" id="editHistIdx">
-        <div class="form-group"><label class="form-label">Mois</label><input class="form-input" id="editHistMois" readonly></div>
+        <div class="form-group"><label class="form-label" for="editHistMois">Mois</label><input class="form-input" id="editHistMois" readonly></div>
         <div class="form-group">
-          <label class="form-label">Soldes par compte (<span class="currency-unit">€</span>)</label>
-          <div class="s-desc" style="margin:2px 0 8px">Corrigez uniquement les soldes que vous pouvez justifier.</div>
+          <div class="form-label">Montants du mois (<span class="currency-unit">€</span>)</div>
+          <div class="s-desc" style="margin:2px 0 8px">Corrigez uniquement les montants que vous pouvez justifier.</div>
           <div class="history-account-fields" id="editHistAccountFields"></div>
         </div>
         <div class="history-total-summary">
@@ -7278,18 +7256,18 @@
 
     <div class="toast-container" id="toastContainer"></div>
 
-    <script src="plots.js?v=133aa22435b105a7"></script>
-    <script src="integrity.js?v=49b6e2d3fe00b025"></script>
+    <script src="plots.js?v=a3a70e0762ac7bc9"></script>
+    <script src="integrity.js?v=72ebd89269a4e611"></script>
     <script src="portable.js?v=b0cae2c26cc3960f"></script>
-    <script src="loading.js?v=684938f3a7495cd0"></script>
+    <script src="loading.js?v=ca5b1dd92d2dcbc4"></script>
     <script src="movements.js?v=6e3da38bb42b3683"></script>
     <script src="workspace.js?v=2e3d5036397dd262"></script>
     <script src="settings.js?v=f2dd07b308463e36"></script>
     <script src="appearance.js?v=64d03cbdd20c61b1"></script>
-    <script src="temple.js?v=e0d832b6b6a0989e"></script>
+    <script src="temple.js?v=dc4288277c75ff7e"></script>
     <script src="capital.js?v=fc18935f1db7c30a"></script>
     <script src="analysis.js?v=689bef36872539f9"></script>
-    <script src="diagnostic.js?v=45a49cf0a3be39f7"></script>
+    <script src="diagnostic.js?v=2a6bc7de4f21c6e3"></script>
     <script>
       // Ne jamais injecter de SVG provenant des comptes ou de l’import.
       function uiIcon(name) {
@@ -7386,9 +7364,7 @@
           if (desktopAuth.blocked || document.documentElement.classList.contains('ip-loggedout')) return;
           modal.classList.remove("show");
           document.body.style.overflow = "";
-          if (window.checkEvolutionMonthlyReminder) {
-            window.checkEvolutionMonthlyReminder();
-          }
+          window.checkCurrentPeriod?.();
         }
 
         if (openBtn) openBtn.addEventListener("click", openModal);
@@ -7741,8 +7717,6 @@
       let objectiveSortOrderColumnMissing = false;
       // Les anciennes copies locales sont consultables sans fusion automatique.
 
-      let evolutionMonthlyReminderPending = false;
-      let evolutionMonthlyReminderSessionStamp = null;
 
       function objectiveAccountLinksStorageKey() {
         return currentUserId ? 'patrimoine_objective_account_links_' + currentUserId : null;
@@ -7940,8 +7914,7 @@
         currentUserId = user.id;
         movementGuard.reset();
         sessionGeneration++;
-        evolutionMonthlyReminderPending = true;
-        // load() rend dès les premières réponses et contrôle le rappel à chaque lot.
+        // Les premières réponses déclenchent le rendu progressif.
         void loadAllData();
         if (user.is_anonymous) showDemoNotice();
       };
@@ -8060,8 +8033,6 @@
         objectiveAccountColumnMissing = false;
         objectiveSortOrderColumnMissing = false;
 
-        evolutionMonthlyReminderPending = false;
-        evolutionMonthlyReminderSessionStamp = null;
         D.accounts = [];
         D.transactions = [];
         D.objectives = [];
@@ -8313,7 +8284,7 @@
           // Mois EN COURS pré-rempli à chaque ouverture (toujours modifiable).
           // Les soldes repartent à vide : aucune saisie d'un mois précédent n'est reprise.
           const hm = document.getElementById('histMois');
-          if (hm) hm.value = moisLabelFromDate(new Date());
+          if (hm) hm.value = integrity.period();
           integrity.editor(null);
         }
         if (id === 'addAccount' || id === 'editAccount') window._widgetReturn = null;
@@ -8396,7 +8367,7 @@
           if (overlay.contains(document.activeElement) && !document.querySelector('.modal-overlay.show')) {
             overlay.opener?.focus({preventScroll:true});
           }
-          window.checkEvolutionMonthlyReminder?.();
+          window.checkCurrentPeriod?.();
         });
       }
       // Noms accessibles et navigation clavier des boîtes de dialogue.
@@ -8445,10 +8416,6 @@
           if (e.target !== o || o.id === 'modal-demoNotice') return;
           if (o.id === 'modal-resetData') return closeResetDataModal();
           if (o.id === 'modal-deleteAccount') return closeDeleteAccountModal();
-          if (o.id === 'modal-evolutionReminder') {
-            deferEvolutionMonthlyReminder();
-            return;
-          }
           closeModal(o.id.replace(/^modal-/, ''));
         });
       });
@@ -10191,7 +10158,7 @@
         const yOpts = yAxisOpts(totals.filter(Number.isFinite));
         plot(ctx, {
           type: 'line',
-          data: { labels: line.map(x => x?.m||'…'), datasets: [{ data: totals, spanGaps:false, borderColor: chartAccent, backgroundColor: 'rgba(200,168,75,0.08)', fill: true, tension: 0.4, borderWidth: 2, pointRadius: 2, pointHoverRadius: 5, pointBackgroundColor: '#C8A84B' }] },
+          data: { labels: integrity.ticks(h,line), datasets: [{ data: totals, spanGaps:false, borderColor: chartAccent, backgroundColor: 'rgba(200,168,75,0.08)', fill: true, tension: 0.4, borderWidth: 2, pointRadius: 2, pointHoverRadius: 5, pointBackgroundColor: '#C8A84B' }] },
           options: {
             responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
             plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1C1C1C', borderColor: chartAccent, borderWidth: 1, callbacks: { label: c => ' ' + fmt(c.raw) } } },
@@ -11017,9 +10984,6 @@
       };
       const EVO_TOTAL_COLOR = '#C8A84B'; // jaune/or — patrimoine total
       const EVO_FALLBACK_COLORS = ['#26C6DA', '#EC407A', '#8D6E63', '#FFA726', '#5C6BC0', '#66BB6A', '#AB47BC', '#29B6F6'];
-      // Motifs de tirets : deux comptes du même type gardent la couleur du
-      // type mais des courbes visuellement distinctes (jamais fusionnées).
-      const EVO_LINE_DASHES = [null, [5, 4], [3, 4], [8, 4], [2, 3], [10, 4], [1, 3]];
 
       function evoTypeColor(type) {
         const themed=appearance.series(type);
@@ -11074,8 +11038,7 @@
       }
 
       // Liste ordonnée des séries affichables : Total + un objet par COMPTE.
-      // Le rang du compte parmi ceux de son type détermine son motif de
-      // tirets, pour distinguer deux comptes d'une même couleur de type.
+      // Les marqueurs différencient les comptes de même couleur.
       function rootSeriesColor(){
         return getComputedStyle(document.documentElement).getPropertyValue('--theme-line').trim()||EVO_TOTAL_COLOR;
       }
@@ -11092,7 +11055,7 @@
           label: 'Total',
           icon: 'gem',
           color: rootSeriesColor(),
-          dash: null,
+          pointStyle: 'circle',
           isTotal: true
         }];
         accounts.forEach(a => {
@@ -11104,7 +11067,7 @@
             label: a.name,
             icon: accountIconName(a),
             color: color,
-            dash: EVO_LINE_DASHES[used % EVO_LINE_DASHES.length],
+            pointStyle: ['circle','rectRot','triangle','rect','crossRot','star'][used % 6],
             accountId: a.id,
             isTotal: false
           });
@@ -11147,7 +11110,7 @@
         //    le solde du compte pour ce mois (jamais agrégé par type). ──
         const perRow = h.map(row => historyAccountValuesForRow(row) || {});
         // Une lacune calendaire coupe aussi le remplissage et la tangente de la courbe.
-        const axis=h.flatMap((row,i)=>integrity.gap(h[i-1],row)?[null,i]:[i]);
+        const axis=integrity.timeline(h,(_,i)=>i);
         const valueFor = (s, idx) => {
           if (!h[idx]) return null;
           if (s.isTotal) {
@@ -11179,7 +11142,8 @@
               label: s.label, data,
               borderColor: s.color,
               backgroundColor: 'transparent',
-              borderDash: s.dash || undefined,
+              bridges: integrity.bridges(data,axis,h,s.accountId),
+              pointStyle: s.pointStyle,
               fill: false, tension: 0.4, borderWidth: 1.8,
               pointRadius: 2.5, pointHoverRadius: 5.5,
               pointBackgroundColor: s.color,
@@ -11192,13 +11156,15 @@
         const allVisible = datasets.flatMap(ds => ds.data).filter(v => v != null && !isNaN(v));
         const yOpts = yAxisOpts(allVisible);
 
+        if(datasets.some(d=>(d.bridges||integrity.bridges(d.data)).length))
+          document.getElementById('coverage').append(' Pointillés · période sans mesure.');
         const ctx1 = document.getElementById('evoDetailChart');
         plot(ctx1, {
           type: 'line',
-          data: { labels: axis.map(i=>i==null?'…':h[i].m), datasets },
+          data: { labels: integrity.ticks(h,axis), datasets },
           options: {
             responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
-            plugins: { legend: { display:series.length<=9, labels: { color: chartSecondary, font: { size: 10 }, boxWidth: 12 } }, tooltip: { backgroundColor: '#1C1C1C', borderColor: chartAccent, borderWidth: 1, callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmt(c.raw) } } },
+            plugins: { legend: { display:series.length<=9, labels: { usePointStyle:true, pointStyleWidth:8, color: chartSecondary, font: { size: 10 }, boxWidth: 12 } }, tooltip: { backgroundColor: '#1C1C1C', borderColor: chartAccent, borderWidth: 1, callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmt(c.raw) } } },
             scales: { x: { ticks: monthAxisTicks(9), grid: { color: 'rgba(255,255,255,0.03)' } }, y: { beginAtZero: false, suggestedMin: yOpts.suggestedMin, suggestedMax: yOpts.suggestedMax, ticks: yOpts, grid: { color: 'rgba(255,255,255,0.03)' } } }
           }
         });
@@ -11252,24 +11218,15 @@
       // ================================================================
       // Conversion mois ↔ date (point 3 — date auto-formatée)
       // ================================================================
-      // Deux helpers bidirectionnels :
+      // Conversion d’une saisie vers la période calendaire :
       //   - moisLabelToDate("Jan 24") → "2024-01-01" (1er du mois)
-      //   - moisLabelFromDate(new Date()) → "Jan 24" (format court fr)
-      // Le format de sortie est exactement celui demandé par l'utilisateur :
-      //   "Jan 24" (3 lettres du mois + 2 chiffres de l'année sur 2000+)
       // ================================================================
-      const MOIS_FR_COURT = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
       const MOIS_KEY_TO_IDX = {
         jan: 0, fev: 1, mar: 2, avr: 3, mai: 4, jun: 5,
         jul: 6, aou: 7, sep: 8, oct: 9, nov: 10, dec: 11,
         feb: 1, apr: 3, may: 4, aug: 7
       };
-      function moisLabelFromDate(d) {
-        if (!(d instanceof Date) || isNaN(d.getTime())) d = new Date();
-        const m = MOIS_FR_COURT[d.getMonth()];
-        const y = String(d.getFullYear()).slice(-2); // "26" pour 2026
-        return m + ' ' + y; // ex. "Oct 26" (lu par parseMoisLabel)
-      }
+
       // Analyse un libellé de mois ("Jan 26", "Févr. 2026", "juillet 2025",
       // "Août 25", "sept 2025"…) → { monthIdx: 0-11, year: 20xx } ou null.
       // Insensible aux accents, à la casse et au point final. Les mois
@@ -11282,17 +11239,19 @@
           .replace(/[.,']/g, ' ')
           .replace(/\s+/g, ' ')
           .trim();
+        const canonical=/^(\d{4})-(0[1-9]|1[0-2])$/.exec(t);
+        if(canonical&&+canonical[1]>=1900)return {year:+canonical[1],monthIdx:+canonical[2]-1};
         const m = t.match(/^([a-z]+) ?(\d{2}|\d{4})$/);
         if (!m) return null;
         const w = m[1];
         let idx;
-        if (w.startsWith('juil') || w === 'jul') idx = 6;
-        else if (w.startsWith('juin') || w === 'jun') idx = 5;
+        if (['juil','juill','juillet','jul','july'].includes(w)) idx = 6;
+        else if (['juin','jun','june'].includes(w)) idx = 5;
         else idx = MOIS_KEY_TO_IDX[w.slice(0, 3)];
         if (idx === undefined) return null;
         let year = parseInt(m[2], 10);
         if (year < 100) year += 2000;
-        if (year < 2000 || year > 2100) return null;
+        if (year < 1900 || year > 9999) return null;
         return { monthIdx: idx, year: year };
       }
 
@@ -11309,90 +11268,11 @@
         return p.year + '-' + String(p.monthIdx + 1).padStart(2, '0') + '-01';
       }
 
-      function evolutionMonthlyReminderStorageKey() {
-        return currentUserId ? 'patrimoine_evolution_monthly_reminder_' + currentUserId : null;
-      }
-
-      function readEvolutionMonthlyReminderState() {
-        const key = evolutionMonthlyReminderStorageKey();
-        if (!key) return {};
-        try {
-          const parsed = JSON.parse(localStorage.getItem(key) || '{}');
-          return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
-        } catch (e) { return {}; }
-      }
-
-      function writeEvolutionMonthlyReminderState(state) {
-        const key = evolutionMonthlyReminderStorageKey();
-        if (!key) return;
-        try { localStorage.setItem(key, JSON.stringify(state || {})); }
-        catch (e) { console.warn('Le rappel mensuel ne peut pas être mémorisé sur cet appareil.'); }
-      }
-
-      function showEvolutionMonthlyReminderIfNeeded() {
-        if (integrity.enabled()) return;
-        if (!evolutionMonthlyReminderPending || !currentUserId || !dataLoad.ready('history','accounts')) return;
-        const month = localTodayStr().slice(0, 7);
-        const sessionStamp = String(currentUserId) + ':' + month;
-        if (evolutionMonthlyReminderSessionStamp === sessionStamp) {
-          evolutionMonthlyReminderPending = false;
-          return;
-        }
-        const demoNotice = document.getElementById('modal-demoNotice');
-        const authModal = document.getElementById('authModal');
-        if (demoNotice?.classList.contains('show') || authModal?.classList.contains('show') || document.querySelector('.desktop-welcome:not([hidden])')) return;
-        const anotherModalIsOpen = Array.from(document.querySelectorAll('.modal-overlay.show'))
-          .some(overlay => !['modal-evolutionReminder', 'modal-demoNotice'].includes(overlay.id));
-        if (anotherModalIsOpen) return;
-
-        const state = readEvolutionMonthlyReminderState();
-        const hasCurrentMonthEntry = D.history.some(row => String(row.month_date || '').slice(0, 7) === month);
-        if (hasCurrentMonthEntry) {
-          state.lastShownMonth = month;
-          state.deferredMonth = '';
-          writeEvolutionMonthlyReminderState(state);
-          evolutionMonthlyReminderSessionStamp = sessionStamp;
-          evolutionMonthlyReminderPending = false;
-          return;
-        }
-        // Le rappel ne s'affiche qu'une fois qu'il existe des comptes à saisir.
-        // Le prochain ajout de compte relancera la vérification.
-        if (!D.accounts.length) return;
-        if (state.lastShownMonth === month && state.deferredMonth !== month) {
-          evolutionMonthlyReminderSessionStamp = sessionStamp;
-          evolutionMonthlyReminderPending = false;
-          return;
-        }
-
-        state.lastShownMonth = month;
-        writeEvolutionMonthlyReminderState(state);
-        evolutionMonthlyReminderSessionStamp = sessionStamp;
-        evolutionMonthlyReminderPending = false;
-        openModal('evolutionReminder');
-      }
-      window.checkEvolutionMonthlyReminder = showEvolutionMonthlyReminderIfNeeded;
-
-      function deferEvolutionMonthlyReminder() {
-        const month = localTodayStr().slice(0, 7);
-        const state = readEvolutionMonthlyReminderState();
-        state.lastShownMonth = month;
-        state.deferredMonth = month;
-        writeEvolutionMonthlyReminderState(state);
-        evolutionMonthlyReminderPending = false;
-        closeModal('evolutionReminder');
-      }
-
-      function startEvolutionMonthlyEntry() {
-        const month = localTodayStr().slice(0, 7);
-        const state = readEvolutionMonthlyReminderState();
-        state.lastShownMonth = month;
-        state.deferredMonth = '';
-        writeEvolutionMonthlyReminderState(state);
-        evolutionMonthlyReminderPending = false;
-        closeModal('evolutionReminder');
-        showPage('evolution');
-        openModal('addHistorique');
-      }
+      // Aucun rappel de ressaisie au changement de mois. Le serveur définit la période.
+      window.checkCurrentPeriod = () => { if(currentUserId)void integrity.ensureMonth(); };
+      document.addEventListener('visibilitychange',()=>{
+        if(!document.hidden&&currentUserId)void integrity.ensureMonth();
+      });
 
       function historyAccountValuesStorageKey() {
         return currentUserId ? 'patrimoine_history_account_values_' + currentUserId : null;
@@ -14193,7 +14073,7 @@
         rows.push(['HISTORIQUE MENSUEL', 'MOIS', 'TOTAL', 'LIVRET A', 'BANQUE', 'ESPECES', 'VARIATION']);
         D.history.forEach((h, i) => {
           const delta = i === 0 ? null : h.total - D.history[i - 1].total;
-          rows.push(['HISTORIQUE', h.m, h.total, h.livret, h.banque, h.esp, delta]);
+          rows.push(['HISTORIQUE', h.month_date.slice(0,7), h.total, h.livret, h.banque, h.esp, delta]);
         });
         rows.push(['DÉTAIL','MOIS','ID','NOM','TYPE','SOLDE','DEVISE','ÉTAT']);
         for(const h of D.history)for(const [id,value] of Object.entries(h.accountValues||{})){
@@ -14381,7 +14261,7 @@
           if (today.getDate() === 1 && lastSent !== thisMonth) {
             sendLocalNotification(
               'Rappel mensuel — Patrimoine',
-              'C\'est le début du mois ! Mettez à jour votre patrimoine.'
+              'Consultez vos relevés et vérifiez les opérations du mois dans Automatismes.'
             );
             await supabaseClient.from('notification_prefs')
               .update({ last_mensuel_sent: todayStr }).eq('user_id', currentUserId);
@@ -14525,8 +14405,8 @@
         } else {
           document.body.style.overflow = '';
         }
-        if (window.checkEvolutionMonthlyReminder) {
-          window.checkEvolutionMonthlyReminder();
+        if (window.checkCurrentPeriod) {
+          window.checkCurrentPeriod();
         }
       }
 

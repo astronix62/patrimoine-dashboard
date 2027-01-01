@@ -31,6 +31,12 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
       console.log(zoom,info);
       assert(Math.abs(info[5]-zoom)<.001 && Math.abs(1366/zoom-info[0])<1);
       assert(info[2]<=info[0]+1 && info[3]<=info[1]+1 && info[4]<=info[1]+1);
+      await p.evaluate(()=>showPage('comptes'));
+      await p.waitForSelector('.pillar');
+      for(const order of ['asc','center','desc']){
+        await p.selectOption('#templeOrder',order);
+        await require('./temple-labels.cjs').clearance(p);
+      }
       assert.deepEqual(errors,[]);
     }finally{
       await context.close();
